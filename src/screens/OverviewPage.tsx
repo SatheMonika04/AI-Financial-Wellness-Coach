@@ -572,10 +572,10 @@ function OutlookCard() {
       ) : rest == null ? (
         <EmptyState
           icon={TrendingUp}
-          title={error ? "Outlook unavailable" : "Forecasts aren’t available yet"}
+          title={error ? "Forecast unavailable" : "Forecasts aren’t available yet"}
           description={
             error?.message ??
-            "Add at least 30 days of expense history to calculate a spending baseline."
+            "Forecasting needs at least 30 days of financial history."
           }
         />
       ) : (

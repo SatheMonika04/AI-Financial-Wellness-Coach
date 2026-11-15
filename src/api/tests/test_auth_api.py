@@ -44,14 +44,16 @@ def make_client():
     app.add_middleware(
         CORSMiddleware,
         allow_origins=FRONTEND_ORIGINS,
+        allow_origin_regex=r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::[1-9][0-9]{0,4})?",
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type"],
+        allow_headers=["*"],
     )
     app.add_middleware(
         AuthOriginMiddleware,
         allowed_origins=FRONTEND_ORIGINS,
         session_cookie=COOKIE_NAME,
+        allow_localhost_origins=True,
     )
     app.include_router(router)
     app.dependency_overrides[get_db] = override_db
@@ -204,6 +206,35 @@ def test_cors_preflight_allows_configured_frontend_credentials():
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:5173"
     assert response.headers["access-control-allow-credentials"] == "true"
+    engine.dispose()
+
+
+def test_cors_preflight_allows_ephemeral_local_frontend_port_and_custom_headers():
+    client, _, engine = make_client()
+    response = client.options(
+        "/api/auth/me",
+        headers={
+            "Origin": "http://localhost:5184",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-requested-with",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5184"
+    assert "x-requested-with" in response.headers["access-control-allow-headers"].lower()
+    engine.dispose()
+
+
+def test_cors_preflight_rejects_nonlocal_unconfigured_origin():
+    client, _, engine = make_client()
+    response = client.options(
+        "/api/auth/me",
+        headers={
+            "Origin": "https://attacker.example",
+            "Access-Control-Request-Method": "GET",
+        },
+    )
+    assert response.status_code == 400
     engine.dispose()
 
 

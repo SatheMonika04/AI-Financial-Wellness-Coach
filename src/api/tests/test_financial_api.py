@@ -11,7 +11,13 @@ from src.api.planning import router as planning_router
 from src.api import ml as ml_api
 from src.api.wellness import router as wellness_router
 from src.api.transactions import router as financial_router
-from src.database.financial_models import FinancialBudget, FinancialTransaction, SavingsGoal, UserPreferences
+from src.database.financial_models import (
+    FinancialAnomalyReview,
+    FinancialBudget,
+    FinancialTransaction,
+    SavingsGoal,
+    UserPreferences,
+)
 from src.database.models import Base
 
 
@@ -228,7 +234,7 @@ def test_categorization_model_inference_and_missing_artifact(monkeypatch, tmp_pa
 
 
 def test_anomaly_model_results_and_reviews_are_user_scoped(monkeypatch, tmp_path):
-    client, _, engine = make_financial_client()
+    client, sessions, engine = make_financial_client()
     origin = register_and_login(client, "anomaly@example.com")
     imported = client.post(
         "/api/transactions/import",
@@ -258,6 +264,22 @@ def test_anomaly_model_results_and_reviews_are_user_scoped(monkeypatch, tmp_path
         "/api/ml/anomalies", json={"transaction_ids": [transaction_id]}, headers=origin
     )
     assert result.json()["results"][0]["reviewStatus"] == "reviewed"
+    with sessions() as db:
+        saved = db.query(FinancialAnomalyReview).one()
+        assert saved.transaction_id == int(transaction_id)
+        assert saved.flagged is not None
+        assert saved.score is not None
+        assert saved.threshold is not None
+        assert saved.detected_at is not None
+        assert saved.reasons is not None
+
+    second_origin = register_and_login(client, "anomaly-other@example.com")
+    assert client.patch(
+        f"/api/ml/anomalies/{transaction_id}/review",
+        json={"status": "dismissed"},
+        headers=second_origin,
+    ).status_code == 404
+    register_and_login(client, "anomaly@example.com")
     monkeypatch.setattr(ml_api, "ANOMALY_ARTIFACT_DIR", tmp_path / "missing")
     unavailable = client.post(
         "/api/ml/anomalies", json={"transaction_ids": [transaction_id]}, headers=origin
@@ -324,7 +346,7 @@ def test_budget_recommendation_requires_real_profile_inputs_and_runs_saved_model
     engine.dispose()
 
 
-def test_forecast_returns_historical_baseline_for_daily_kpis():
+def test_forecast_refuses_incompatible_saved_target_instead_of_fabricating_predictions():
     client, _, engine = make_financial_client()
     origin = register_and_login(client, "forecast@example.com")
     imported = client.post(
@@ -337,11 +359,6 @@ def test_forecast_returns_historical_baseline_for_daily_kpis():
     )
     assert imported.json()["importedRows"] == 2
     response = client.post("/api/ml/forecast", json={"horizonDays": 30}, headers=origin)
-    assert response.status_code == 200, response.text
-    result = response.json()
-    assert result["status"] == "ready"
-    assert result["source"] == "calculation"
-    assert len(result["points"]) == 30
-    assert all(point["predicted"] >= 0 for point in result["points"])
-    assert "historical baseline" in result["explanation"]
+    assert response.status_code == 503
+    assert "centered 14-day smoothed target" in response.json()["detail"]
     engine.dispose()

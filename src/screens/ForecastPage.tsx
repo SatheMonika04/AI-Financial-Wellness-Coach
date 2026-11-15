@@ -147,7 +147,7 @@ export function ForecastPage() {
     <div className="space-y-6">
       <PageIntro
         title="Spending forecast"
-        description="Daily spending baseline projected from your recent transaction history."
+        description="Future daily forecasts require a model trained to predict future spending."
         actions={
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
             {isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} Refresh forecast
@@ -268,8 +268,8 @@ export function ForecastPage() {
         </div>
         {!hasIntervals && (
           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Info className="size-3" /> This historical baseline does not estimate prediction
-            intervals.
+            <Info className="size-3" /> Prediction intervals will be shown when the compatible
+            forecasting model provides them.
           </p>
         )}
       </SectionCard>
@@ -343,7 +343,7 @@ export function ForecastPage() {
         <SectionCard
           title={
             <span className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-ai" /> Baseline details
+              <CalendarClock className="size-4 text-ai" /> Model information
             </span>
           }
         >
@@ -352,7 +352,7 @@ export function ForecastPage() {
               [
                 "Status",
                 <Badge key="s" variant="ai">
-                  Historical baseline
+                  Model output
                 </Badge>,
               ],
               ["Generated", data.generatedAt.replace("T", " ")],
@@ -372,7 +372,7 @@ export function ForecastPage() {
           <p className="mt-4 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
             {data.explanation}
           </p>
-          <p className="mt-4 text-xs font-semibold text-muted-foreground">Calculation inputs</p>
+          <p className="mt-4 text-xs font-semibold text-muted-foreground">Features used by model</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {data.featuresUsed.map((f) => (
               <span

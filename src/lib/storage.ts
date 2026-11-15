@@ -19,6 +19,14 @@ export const storage = {
       /* quota or privacy mode — ignore */
     }
   },
+  remove(key: string) {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.removeItem(PREFIX + key);
+    } catch {
+      /* storage may be disabled */
+    }
+  },
   clearAll() {
     if (typeof window === "undefined") return;
     Object.keys(window.localStorage)

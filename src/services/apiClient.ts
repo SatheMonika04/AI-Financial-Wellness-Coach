@@ -30,7 +30,7 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
   try {
     const res = await fetch(`${API_CONFIG.baseUrl}${path}`, {
       method: opts.method ?? "GET",
-      headers: opts.formData ? undefined : { "Content-Type": "application/json" },
+      headers: opts.formData || opts.body === undefined ? undefined : { "Content-Type": "application/json" },
       body: opts.formData ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
       credentials: "include",
       signal: opts.signal ?? controller.signal,
