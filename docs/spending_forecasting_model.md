@@ -252,6 +252,14 @@ WAPE is often more stable than MAPE when observations have different spending sc
 
 ## 10. Runtime API
 
+The application endpoint (`POST /api/ml/forecast`) currently serves a transparent weekday
+baseline, not the serialized estimator. The checked-in estimator was trained against a centered
+14-day smoothed target, so it cannot produce a valid future-only forecast. The baseline averages
+daily spending by weekday over up to the latest eight weeks, returns an indicative historical
+10th-90th percentile range, and distributes its 30-day projection across recent expense categories.
+The range is not a calibrated confidence interval. The response identifies this as
+`forecastMethod: "weekday_baseline"` and `source: "calculation"`.
+
 ### Load the model
 
 ```python

@@ -14,7 +14,7 @@ from src.api.auth import current_user, get_db
 from src.database.models import User
 from src.database.financial_models import FinancialAnomalyReview, FinancialBudget, FinancialTransaction, UserPreferences
 from src.anomaly.pipeline import predict_anomalies
-from src.Forecating.spending_forecasting_pipeline import MIN_DAYS_NEEDED
+from src.Forecating.spending_forecasting_pipeline import MIN_DAYS_NEEDED, forecast_weekday_baseline
 from src.Expense_Categorization.expense_categorization_pipeline_v2 import categorize_dataframe
 
 router = APIRouter(prefix="/api/ml", tags=["machine learning"])
@@ -294,31 +294,65 @@ def forecast(
     dates = [row.transaction_date.date() for row in rows]
     history_days = (max(dates) - min(dates)).days + 1 if dates else 0
     common = {
-        "source": "model",
+        "source": "calculation",
+        "forecastMethod": "weekday_baseline",
         "generatedAt": generated,
         "horizonDays": payload.horizonDays,
         "minHistoryDays": MIN_DAYS_NEEDED,
         "history": {"start": min(dates).isoformat() if dates else None, "end": max(dates).isoformat() if dates else None, "days": history_days},
         "points": [],
-        "featuresUsed": ["lag_1", "lag_7", "lag_30", "rolling_mean_7", "rolling_mean_30", "rolling_std_7", "expanding_mean", "calendar features"],
+        "featuresUsed": ["same-weekday spending average from up to 8 recent weeks", "historical 10th-90th percentile range"],
     }
     if history_days < MIN_DAYS_NEEDED:
-        return {**common, "status": "insufficient_data", "categoryForecasts": [], "explanation": f"At least {MIN_DAYS_NEEDED} calendar days of expense history are required."}
-    if not FORECAST_MODEL_PATH.is_file() or not FORECAST_METADATA_PATH.is_file():
-        raise HTTPException(status_code=503, detail="Forecast model or metadata artifact is unavailable")
-    try:
-        import joblib
+        missing_days = MIN_DAYS_NEEDED - history_days
+        return {
+            **common,
+            "status": "insufficient_data",
+            "categoryForecasts": [],
+            "missingDays": missing_days,
+            "explanation": f"Add {missing_days} more calendar day(s) of expense history. Forecasts require at least {MIN_DAYS_NEEDED} days.",
+        }
 
-        metadata = joblib.load(FORECAST_METADATA_PATH)
-    except Exception:
-        raise HTTPException(status_code=503, detail="Forecast metadata could not be loaded") from None
-    target = str(metadata.get("target", ""))
-    if "14-day centered smoothed" in target.lower():
-        raise HTTPException(
-            status_code=503,
-            detail="The saved forecast model predicts a centered 14-day smoothed target; it cannot produce the UI's future daily forecast without a compatible trained artifact.",
-        )
-    raise HTTPException(status_code=503, detail="The available forecast pipeline does not expose validated future-horizon inference")
+    import pandas as pd
+
+    transaction_frame = pd.DataFrame(
+        [
+            {"transaction_date": row.transaction_date, "amount": float(row.amount)}
+            for row in rows
+        ]
+    )
+    baseline_points = forecast_weekday_baseline(
+        transaction_frame,
+        max(payload.horizonDays, 30),
+    )
+    points = baseline_points[:payload.horizonDays]
+    last_30_start = max(dates) - timedelta(days=29)
+    category_totals: dict[str, float] = {}
+    for row in rows:
+        if row.transaction_date.date() >= last_30_start:
+            category_totals[row.category] = category_totals.get(row.category, 0.0) + float(row.amount)
+
+    recent_category_total = sum(category_totals.values())
+    next_30_total = sum(point["predicted"] for point in baseline_points[:30])
+    category_forecasts = [
+        {
+            "category": category,
+            "last30": round(amount, 2),
+            "next30": round(next_30_total * amount / recent_category_total, 2) if recent_category_total else 0.0,
+        }
+        for category, amount in sorted(category_totals.items())
+    ]
+    return {
+        **common,
+        "status": "ready",
+        "points": points,
+        "categoryForecasts": category_forecasts,
+        "explanation": (
+            "This baseline averages your recent spending for each weekday (up to eight weeks) "
+            "and repeats that weekly pattern. The shaded range uses the historical 10th-90th "
+            "percentiles; it is an indicative range, not a calibrated confidence interval."
+        ),
+    }
 
 
 @router.get("/budget-recommendations")

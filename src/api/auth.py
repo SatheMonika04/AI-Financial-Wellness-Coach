@@ -5,6 +5,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from src.api.origin import normalize_origin
 from src.auth.password import hash_password, verify_password
 from src.database.db_connection import SessionLocal
 from src.database.models import User
@@ -87,9 +88,13 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> User:
 
 
 @router.post("/signup", response_model=SafeUser, status_code=status.HTTP_201_CREATED)
-def signup(payload: SignupRequest, db: Session = Depends(get_db)):
-    if db.query(User).filter(User.email == payload.email).first():
-        raise HTTPException(status_code=409, detail="An account with this email already exists")
+def signup(payload: SignupRequest, request: Request, db: Session = Depends(get_db)):
+    existing = db.query(User).filter(User.email == payload.email).first()
+    if existing:
+        origin = request.headers.get("origin")
+        if not origin or normalize_origin(origin) is None or not verify_password(payload.password, existing.password_hash):
+            raise HTTPException(status_code=409, detail="An account with this email already exists")
+        return safe_user(existing)
     user = User(username=payload.name, email=payload.email, password_hash=hash_password(payload.password))
     db.add(user)
     try:

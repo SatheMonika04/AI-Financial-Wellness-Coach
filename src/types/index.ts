@@ -164,14 +164,16 @@ export interface ForecastRequest {
 export interface ForecastResponse {
   status: "ready" | "insufficient_data";
   source: DataSource;
+  forecastMethod?: "weekday_baseline";
   generatedAt: string;
   horizonDays: number;
   minHistoryDays: number;
-  history: { start: string; end: string; days: number };
+  history: { start: string | null; end: string | null; days: number };
   points: ForecastPoint[];
   categoryForecasts?: { category: ExpenseCategory; next30: number; last30: number }[];
   explanation: string;
   featuresUsed: string[];
+  missingDays?: number;
 }
 
 // ---------- Anomaly ----------

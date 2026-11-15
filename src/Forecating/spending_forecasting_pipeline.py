@@ -30,18 +30,21 @@ def load_model(model_path, metadata_path):
 # ---------------------------------------------------------------------
 # STEP 2: Turn raw transactions into one row per day
 # ---------------------------------------------------------------------
-def build_daily_spending(transactions, cap_value):
+def build_daily_spending(transactions, cap_value=None):
     """
     Takes a table of individual transactions (transaction_date, amount)
     and turns it into one row per day with total spending for that day.
     Any day with no transactions is filled with 0.
     """
     df = transactions.copy()
-    df["transaction_date"] = pd.to_datetime(df["transaction_date"])
+    if df.empty:
+        return pd.DataFrame(columns=["date", "total_spending"])
+    df["transaction_date"] = pd.to_datetime(df["transaction_date"]).dt.normalize()
 
-    # Cap very large transactions so they don't skew the total
-    # (same cap value that was used when training the model).
-    df["amount_capped"] = df["amount"].clip(upper=cap_value)
+    df["amount_capped"] = pd.to_numeric(df["amount"], errors="raise")
+    if cap_value is not None:
+        # Model inference uses the same cap as training; baselines use actual totals.
+        df["amount_capped"] = df["amount_capped"].clip(upper=cap_value)
 
     # Sum up spending per day
     daily = (
@@ -58,6 +61,42 @@ def build_daily_spending(transactions, cap_value):
     daily = daily.rename_axis("date").reset_index()
 
     return daily
+
+
+def forecast_weekday_baseline(transactions, horizon_days, lookback_days=56):
+    """Forecast each future day from recent spending on the same weekday."""
+    daily = build_daily_spending(transactions)
+    if daily.empty:
+        return []
+
+    recent = daily.tail(lookback_days).copy()
+    recent["weekday"] = recent["date"].dt.dayofweek
+    weekday_stats = recent.groupby("weekday")["total_spending"].agg(
+        mean="mean",
+        lower=lambda values: values.quantile(0.1),
+        upper=lambda values: values.quantile(0.9),
+    )
+    fallback = float(recent["total_spending"].mean())
+    dates = pd.date_range(
+        daily["date"].iloc[-1] + pd.Timedelta(days=1),
+        periods=horizon_days,
+        freq="D",
+    )
+    points = []
+    for day in dates:
+        stats = weekday_stats.loc[day.dayofweek] if day.dayofweek in weekday_stats.index else None
+        predicted = float(stats["mean"]) if stats is not None else fallback
+        lower = min(float(stats["lower"]), predicted) if stats is not None else 0.0
+        upper = max(float(stats["upper"]), predicted) if stats is not None else predicted
+        points.append(
+            {
+                "date": day.strftime("%Y-%m-%d"),
+                "predicted": round(max(0.0, predicted), 2),
+                "lower": round(max(0.0, lower), 2),
+                "upper": round(max(0.0, upper), 2),
+            }
+        )
+    return points
 
 
 # ---------------------------------------------------------------------

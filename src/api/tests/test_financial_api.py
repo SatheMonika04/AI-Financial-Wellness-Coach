@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -346,19 +348,66 @@ def test_budget_recommendation_requires_real_profile_inputs_and_runs_saved_model
     engine.dispose()
 
 
-def test_forecast_refuses_incompatible_saved_target_instead_of_fabricating_predictions():
+def test_forecast_uses_labeled_weekday_baseline_for_future_dates():
     client, _, engine = make_financial_client()
     origin = register_and_login(client, "forecast@example.com")
+    start = date(2026, 9, 1)
     imported = client.post(
         "/api/transactions/import",
         json={"rows": [
-            {"key": "early", "date": "2026-06-01T10:00:00", "merchant": "Shop", "description": "Purchase", "amount": 100, "type": "expense", "category": "Shopping"},
-            {"key": "late", "date": "2026-10-01T10:00:00", "merchant": "Shop", "description": "Purchase", "amount": 120, "type": "expense", "category": "Shopping"},
+            {
+                "key": f"day-{offset}",
+                "date": f"{start + timedelta(days=offset)}T12:00:00",
+                "merchant": "Shop",
+                "description": f"Daily spending {offset}",
+                "amount": (start + timedelta(days=offset)).weekday() * 100 + 100,
+                "type": "expense",
+                "category": "Shopping",
+            }
+            for offset in range(35)
         ]},
         headers=origin,
     )
-    assert imported.json()["importedRows"] == 2
+    assert imported.json()["importedRows"] == 35
     response = client.post("/api/ml/forecast", json={"horizonDays": 30}, headers=origin)
-    assert response.status_code == 503
-    assert "centered 14-day smoothed target" in response.json()["detail"]
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["status"] == "ready"
+    assert result["source"] == "calculation"
+    assert result["forecastMethod"] == "weekday_baseline"
+    assert len(result["points"]) == 30
+    first_forecast_date = start + timedelta(days=35)
+    assert result["points"][0]["date"] == first_forecast_date.isoformat()
+    assert result["points"][0]["predicted"] == (first_forecast_date.weekday() + 1) * 100
+    assert all(point["lower"] <= point["predicted"] <= point["upper"] for point in result["points"])
+    assert result["categoryForecasts"][0]["category"] == "Shopping"
+    engine.dispose()
+
+
+def test_forecast_reports_missing_history_days():
+    client, _, engine = make_financial_client()
+    origin = register_and_login(client, "forecast-short@example.com")
+    start = date(2026, 10, 1)
+    imported = client.post(
+        "/api/transactions/import",
+        json={"rows": [
+            {
+                "key": f"short-{offset}",
+                "date": f"{start + timedelta(days=offset)}T12:00:00",
+                "merchant": "Shop",
+                "description": f"Short history spending {offset}",
+                "amount": 100,
+                "type": "expense",
+                "category": "Shopping",
+            }
+            for offset in range(10)
+        ]},
+        headers=origin,
+    )
+    assert imported.json()["importedRows"] == 10
+    response = client.post("/api/ml/forecast", json={"horizonDays": 30}, headers=origin)
+    assert response.status_code == 200
+    assert response.json()["status"] == "insufficient_data"
+    assert response.json()["missingDays"] == 20
+    assert response.json()["points"] == []
     engine.dispose()

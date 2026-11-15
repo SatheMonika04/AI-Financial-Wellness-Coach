@@ -68,6 +68,7 @@ export function ForecastPage() {
       predicted: p.predicted,
       lower: p.lower,
       upper: p.upper,
+      interval: p.lower != null && p.upper != null ? p.upper - p.lower : undefined,
     }));
     return [...hist, ...fut];
   }, [data, history, view]);
@@ -107,7 +108,9 @@ export function ForecastPage() {
           <EmptyState
             icon={History}
             title="Forecasts aren’t available yet"
-            description="Add at least 30 days of expense history to calculate a spending baseline."
+            description={
+              data?.explanation ?? "Add at least 30 days of expense history to calculate a spending baseline."
+            }
             action={
               <Button asChild>
                 <Link to="/upload">
@@ -147,7 +150,7 @@ export function ForecastPage() {
     <div className="space-y-6">
       <PageIntro
         title="Spending forecast"
-        description="Future daily forecasts require a model trained to predict future spending."
+        description="A transparent weekday baseline projects spending from your recent history."
         actions={
           <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
             {isFetching ? <Loader2 className="animate-spin" /> : <RefreshCw />} Refresh forecast
@@ -231,7 +234,22 @@ export function ForecastPage() {
               <Tooltip content={<MoneyTooltip />} />
               <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
               {hasIntervals && (
-                <Area dataKey="upper" name="Upper bound" stroke="none" fill="var(--ai-soft)" />
+                <>
+                  <Area
+                    dataKey="lower"
+                    stackId="forecast-range"
+                    stroke="none"
+                    fill="transparent"
+                    legendType="none"
+                  />
+                  <Area
+                    dataKey="interval"
+                    stackId="forecast-range"
+                    name="Indicative range"
+                    stroke="none"
+                    fill="var(--ai-soft)"
+                  />
+                </>
               )}
               <ReferenceLine
                 x={todayKey}
@@ -266,10 +284,10 @@ export function ForecastPage() {
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-        {!hasIntervals && (
+        {hasIntervals && (
           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Info className="size-3" /> Prediction intervals will be shown when the compatible
-            forecasting model provides them.
+            <Info className="size-3" /> The displayed range is based on historical variation and
+            is indicative, not a calibrated confidence interval.
           </p>
         )}
       </SectionCard>
@@ -343,7 +361,7 @@ export function ForecastPage() {
         <SectionCard
           title={
             <span className="flex items-center gap-2">
-              <CalendarClock className="size-4 text-ai" /> Model information
+              <CalendarClock className="size-4 text-ai" /> Forecast information
             </span>
           }
         >
@@ -352,7 +370,7 @@ export function ForecastPage() {
               [
                 "Status",
                 <Badge key="s" variant="ai">
-                  Model output
+                  Weekday baseline
                 </Badge>,
               ],
               ["Generated", data.generatedAt.replace("T", " ")],
@@ -372,7 +390,7 @@ export function ForecastPage() {
           <p className="mt-4 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
             {data.explanation}
           </p>
-          <p className="mt-4 text-xs font-semibold text-muted-foreground">Features used by model</p>
+          <p className="mt-4 text-xs font-semibold text-muted-foreground">Forecast details</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {data.featuresUsed.map((f) => (
               <span
