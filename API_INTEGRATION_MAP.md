@@ -28,16 +28,17 @@ All private routes use the signed `moneymind_session` cookie and derive record o
 | PUT | `/api/preferences` | Save profile and preferences | Required | `{profile,settings}` |
 | POST | `/api/ml/categorize` | Classify transaction descriptions with the saved v6 pipeline | Required | Array of `{predictedCategory,confidence,needsReview}` |
 | POST | `/api/ml/anomalies` | Score selected owned transactions with the saved Isolation Forest | Required | Run counts and per-transaction model results |
+| GET | `/api/ml/anomalies` | Load saved analysis and review state for the signed-in user's transactions | Required | Stored anomaly scores and latest review state |
 | PATCH | `/api/ml/anomalies/{transaction_id}/review` | Persist an owned anomaly review | Required | 204 |
 | GET | `/api/ml/budget-recommendations` | Recommend category limits using the saved random forest and profile/transaction data | Required | `{recommendations,generatedAt,source}`; requires profile income and demographic/financial inputs |
-| POST | `/api/ml/forecast` | Project daily spending from 56-day weekday and overall averages; includes category mix for 30 days | Required | Daily points, category projections, and a `calculation` source label; requires 30 calendar days of history |
+| POST | `/api/ml/forecast` | Check history and refuse unsupported future predictions | Required | `insufficient_data` until 30 calendar days; otherwise 503 while the available artifact predicts a centered, smoothed target rather than future daily spending |
 | GET | `/api/wellness/score` | Calculate a score from saved transactions, budgets, goals and profile | Required | `{overall,level,components,factors,recommendations,source,period}` |
 
-The frontend uses `/api/transactions`, `/api/statements/upload`, `/api/budgets`, `/api/goals`, `/api/preferences`, `/api/ml/categorize`, `/api/ml/anomalies`, `/api/ml/budget-recommendations`, `/api/ml/forecast`, and `/api/wellness/score`. Forecasting uses a transparent historical baseline because the saved ML artifact target does not match the daily future forecast UI contract.
+The frontend uses `/api/transactions`, `/api/statements/upload`, `/api/budgets`, `/api/goals`, `/api/preferences`, `/api/ml/categorize`, `/api/ml/anomalies`, `/api/ml/budget-recommendations`, `/api/ml/forecast`, and `/api/wellness/score`. Anomaly results and latest review state are read from the backend after refresh. Forecasting remains unavailable once enough history exists because the saved artifact target does not match the daily future forecast UI contract; no baseline is presented as a model forecast.
 
 ## Schema update
 
-On backend startup, `Base.metadata.create_all()` adds missing tables without dropping or resetting existing tables. This repeatable additive update creates `financial_transactions`, `financial_budgets`, `savings_goals`, `user_preferences`, and `financial_anomaly_reviews` when absent. It does not migrate or rewrite existing financial rows. To apply it, start the backend after configuring `DATABASE_URL`; no manual migration command is required. PostgreSQL execution was not verified in this environment.
+On backend startup, `Base.metadata.create_all()` adds missing tables without dropping or resetting existing tables. Repeatable PostgreSQL `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` statements add nullable anomaly-result fields and user account fields; no financial transaction data is deleted. Startup also normalizes email addresses and creates a case-insensitive unique index after rejecting duplicate normalized addresses. PostgreSQL results and data-preservation checks are recorded in `BACKEND_INTEGRATION_AUDIT.md` after execution.
 
 ## Run
 

@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -19,6 +19,8 @@ from src.Expense_Categorization.expense_categorization_pipeline_v2 import catego
 
 router = APIRouter(prefix="/api/ml", tags=["machine learning"])
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "expense_classifier_pipeline_v6.pkl"
+FORECAST_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "spending_forecaster.pkl"
+FORECAST_METADATA_PATH = Path(__file__).resolve().parents[1] / "models" / "model_metadata.pkl"
 CATEGORIES = {
     "Bills": "Utilities", "Entertainment": "Entertainment", "Food": "Dining",
     "Fuel": "Transportation", "Groceries": "Groceries", "Healthcare": "Healthcare",
@@ -72,6 +74,26 @@ class AnomalyRunResponse(BaseModel):
     ranAt: str
     source: Literal["model"]
     results: list[AnomalyResult]
+
+
+@router.get("/anomalies", response_model=list[AnomalyResult])
+def list_anomaly_results(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[AnomalyResult]:
+    rows = db.scalars(
+        select(FinancialAnomalyReview)
+        .join(FinancialTransaction, FinancialTransaction.id == FinancialAnomalyReview.transaction_id)
+        .where(FinancialAnomalyReview.user_id == user.id, FinancialTransaction.user_id == user.id)
+        .order_by(FinancialAnomalyReview.detected_at.desc().nullslast())
+    ).all()
+    return [
+        AnomalyResult(
+            id=str(row.transaction_id), flagged=row.flagged, score=row.score, threshold=row.threshold,
+            severity=row.severity or "low", reasons=row.reasons or [], reviewStatus=row.review_status,
+            reviewHistory=([{"at": row.updated_at.isoformat(timespec="minutes"), "action": row.review_status, "note": row.note}]
+                           if row.review_status != "new" else []),
+            detectedAt=(row.detected_at or row.updated_at).isoformat(timespec="minutes"), source="model",
+        )
+        for row in rows if row.flagged is not None and row.score is not None and row.threshold is not None
+    ]
 
 
 class AnomalyReviewInput(BaseModel):
@@ -181,6 +203,7 @@ def detect_anomalies(
         ).all()
     }
     results: list[AnomalyResult] = []
+    detected_at = datetime.utcnow()
     for _, prediction in predicted.iterrows():
         tx_id = str(prediction["transaction_id"])
         score = float(prediction["anomaly_score"])
@@ -188,17 +211,37 @@ def detect_anomalies(
         ratio = score / threshold if threshold > 0 else 0.0
         severity: Literal["low", "medium", "high"] = "high" if ratio >= 2 else "medium" if ratio >= 1.25 else "low"
         review = reviews.get(tx_id)
+        if review is None:
+            review = FinancialAnomalyReview(
+                user_id=user.id,
+                transaction_id=int(tx_id),
+                review_status="new",
+            )
+            db.add(review)
+            reviews[tx_id] = review
+        previous_updated_at = review.updated_at
+        reasons = [str(prediction["anomaly_explanation"])] if flagged else []
+        review.flagged = flagged
+        review.score = score
+        review.threshold = threshold
+        review.severity = severity
+        review.reasons = reasons
+        review.detected_at = detected_at
+        # Re-running detection should not rewrite the timestamp of the user's review.
+        if previous_updated_at is not None:
+            review.updated_at = previous_updated_at
         history = []
-        if review:
+        if review.review_status != "new":
             history = [{"at": review.updated_at.isoformat(timespec="minutes"), "action": review.review_status, "note": review.note}]
         results.append(
             AnomalyResult(
                 id=tx_id, flagged=flagged, score=score, threshold=threshold, severity=severity,
-                reasons=[str(prediction["anomaly_explanation"])] if flagged else [],
-                reviewStatus=review.review_status if review else "new", reviewHistory=history,
-                detectedAt=datetime.utcnow().isoformat(timespec="minutes"), source="model",
+                reasons=reasons,
+                reviewStatus=review.review_status, reviewHistory=history,
+                detectedAt=detected_at.isoformat(timespec="minutes"), source="model",
             )
         )
+    db.commit()
     return AnomalyRunResponse(
         analyzed=len(results), flagged=sum(item.flagged for item in results),
         ranAt=datetime.utcnow().isoformat(timespec="seconds"), source="model", results=results,
@@ -241,83 +284,41 @@ def forecast(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    today = date.today()
     rows = db.scalars(
         select(FinancialTransaction).where(
             FinancialTransaction.user_id == user.id,
             FinancialTransaction.transaction_type == "expense",
-            FinancialTransaction.transaction_date <= datetime.combine(today, time.max),
         ).order_by(FinancialTransaction.transaction_date.asc())
     ).all()
     generated = datetime.utcnow().isoformat(timespec="seconds")
     dates = [row.transaction_date.date() for row in rows]
     history_days = (max(dates) - min(dates)).days + 1 if dates else 0
     common = {
-        "source": "calculation",
+        "source": "model",
         "generatedAt": generated,
         "horizonDays": payload.horizonDays,
         "minHistoryDays": MIN_DAYS_NEEDED,
         "history": {"start": min(dates).isoformat() if dates else None, "end": max(dates).isoformat() if dates else None, "days": history_days},
         "points": [],
-        "featuresUsed": ["56-day daily expense history", "weekday averages", "overall daily average"],
+        "featuresUsed": ["lag_1", "lag_7", "lag_30", "rolling_mean_7", "rolling_mean_30", "rolling_std_7", "expanding_mean", "calendar features"],
     }
     if history_days < MIN_DAYS_NEEDED:
         return {**common, "status": "insufficient_data", "categoryForecasts": [], "explanation": f"At least {MIN_DAYS_NEEDED} calendar days of expense history are required."}
-    if max(dates) < today - timedelta(days=30):
-        return {
-            **common,
-            "status": "insufficient_data",
-            "categoryForecasts": [],
-            "explanation": "Recent expense activity is needed; the latest recorded expense is more than 30 days old.",
-        }
+    if not FORECAST_MODEL_PATH.is_file() or not FORECAST_METADATA_PATH.is_file():
+        raise HTTPException(status_code=503, detail="Forecast model or metadata artifact is unavailable")
+    try:
+        import joblib
 
-    # The available serialized model predicts a centered smoothed historical target,
-    # not future daily spending. Use a transparent weekday baseline until a suitable
-    # future-horizon model is trained, rather than labeling its output as a forecast.
-    window_start = today - timedelta(days=55)
-    daily_spending = {window_start + timedelta(days=offset): 0.0 for offset in range(56)}
-    category_spending: dict[str, float] = {}
-    for row in rows:
-        transaction_day = row.transaction_date.date()
-        if transaction_day in daily_spending:
-            daily_spending[transaction_day] += float(row.amount)
-        if transaction_day >= today - timedelta(days=29):
-            category_spending[row.category] = category_spending.get(row.category, 0.0) + float(row.amount)
-
-    daily_values = list(daily_spending.values())
-    overall_average = sum(daily_values) / len(daily_values)
-    weekday_values = {
-        weekday: [amount for day, amount in daily_spending.items() if day.weekday() == weekday]
-        for weekday in range(7)
-    }
-
-    def predict_day(day: date) -> float:
-        weekday_history = weekday_values[day.weekday()]
-        weekday_average = sum(weekday_history) / len(weekday_history)
-        # Blend weekday behavior with the overall baseline to reduce noisy spikes.
-        return round(max(0.0, 0.7 * weekday_average + 0.3 * overall_average), 2)
-
-    points = [
-        {"date": (today + timedelta(days=offset)).isoformat(), "predicted": predict_day(today + timedelta(days=offset))}
-        for offset in range(1, payload.horizonDays + 1)
-    ]
-    next_30_total = sum(predict_day(today + timedelta(days=offset)) for offset in range(1, 31))
-    category_total = sum(category_spending.values())
-    category_forecasts = [
-        {
-            "category": category,
-            "last30": round(amount, 2),
-            "next30": round(next_30_total * amount / category_total, 2) if category_total else 0.0,
-        }
-        for category, amount in sorted(category_spending.items())
-    ]
-    return {
-        **common,
-        "status": "ready",
-        "points": points,
-        "categoryForecasts": category_forecasts,
-        "explanation": "Projection uses the last 56 calendar days, blending each weekday's average with the overall daily average. Category projections use the last 30 days' spending mix. This is a historical baseline, not an ML model prediction.",
-    }
+        metadata = joblib.load(FORECAST_METADATA_PATH)
+    except Exception:
+        raise HTTPException(status_code=503, detail="Forecast metadata could not be loaded") from None
+    target = str(metadata.get("target", ""))
+    if "14-day centered smoothed" in target.lower():
+        raise HTTPException(
+            status_code=503,
+            detail="The saved forecast model predicts a centered 14-day smoothed target; it cannot produce the UI's future daily forecast without a compatible trained artifact.",
+        )
+    raise HTTPException(status_code=503, detail="The available forecast pipeline does not expose validated future-horizon inference")
 
 
 @router.get("/budget-recommendations")

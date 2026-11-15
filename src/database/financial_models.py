@@ -14,6 +14,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Date,
     JSON,
+    Float,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -87,4 +88,10 @@ class FinancialAnomalyReview(Base):
     transaction_id: Mapped[int] = mapped_column(ForeignKey("financial_transactions.id", ondelete="CASCADE"), nullable=False)
     review_status: Mapped[str] = mapped_column(String(16), nullable=False, default="new")
     note: Mapped[str | None] = mapped_column(String(500))
+    flagged: Mapped[bool | None] = mapped_column(Boolean)
+    score: Mapped[float | None] = mapped_column(Float)
+    threshold: Mapped[float | None] = mapped_column(Float)
+    severity: Mapped[str | None] = mapped_column(String(16))
+    reasons: Mapped[list[str] | None] = mapped_column(JSON)
+    detected_at: Mapped[datetime | None] = mapped_column(DateTime)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)

@@ -182,6 +182,10 @@ export interface AnomalyRunSummary {
   source: DataSource;
 }
 
+export interface StoredAnomalyResult extends AnomalyResult {
+  id: string;
+}
+
 // ---------- Wellness ----------
 export interface WellnessInput {
   monthlyIncome: number | null;

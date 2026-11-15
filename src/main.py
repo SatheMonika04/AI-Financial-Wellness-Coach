@@ -64,6 +64,12 @@ def create_and_extend_schema():
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP NULL"))
         connection.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS flagged BOOLEAN NULL"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS score DOUBLE PRECISION NULL"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS threshold DOUBLE PRECISION NULL"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS severity VARCHAR(16) NULL"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS reasons JSON NULL"))
+        connection.execute(text("ALTER TABLE financial_anomaly_reviews ADD COLUMN IF NOT EXISTS detected_at TIMESTAMP NULL"))
         duplicate = connection.execute(text("SELECT 1 FROM users GROUP BY LOWER(TRIM(email)) HAVING COUNT(*) > 1 LIMIT 1")).first()
         if duplicate:
             raise RuntimeError("Cannot normalize users.email: existing case-insensitive duplicate emails must be resolved first")

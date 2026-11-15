@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { format } from "date-fns";
 import type {
   AnomalyReviewStatus,
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { budgetService } from "@/services/budgetService";
 import { goalService } from "@/services/goalService";
 import { preferencesService } from "@/services/preferencesService";
+import { anomalyService } from "@/services/anomalyService";
 
 export interface AppState {
   hydrated: boolean;
@@ -134,8 +135,8 @@ function reducer(state: AppState, a: Action): AppState {
   }
 }
 
-// Ignore browser data persisted by the old demo version.
-const KEY = "state-v2";
+// Only the display period is cached, separately for each authenticated account.
+const KEY = "display-period";
 
 function useActions(dispatch: React.Dispatch<Action>) {
   return useMemo(
@@ -170,23 +171,32 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, () => createInitial());
   const actions = useActions(dispatch);
   const { status, user } = useAuth();
-
-  useEffect(() => {
-    const saved = storage.get<Pick<Persisted, "settings" | "period">>(KEY);
-    dispatch({ type: "hydrate", payload: saved ?? {} });
-  }, []);
+  const [preferencesReady, setPreferencesReady] = useState(false);
 
   useEffect(() => {
     let active = true;
     if (status === "authenticated" && user) {
+      setPreferencesReady(false);
+      dispatch({ type: "hydrate", payload: { period: storage.get<{ period: PeriodKey }>(`${KEY}:${user.id}`)?.period ?? "this_month" } });
       dispatch({
         type: "hydrate",
         payload: { profile: { name: user.name, email: user.email, monthlyIncome: 0 } },
       });
       void transactionService
         .list()
-        .then(({ items }) => {
-          if (active) dispatch({ type: "hydrate", payload: { transactions: items } });
+        .then(async ({ items }) => {
+          let hydratedItems = items;
+          try {
+            const savedAnomalies = await anomalyService.listStored();
+            const byId = new Map(savedAnomalies.map(({ id, ...anomaly }) => [id, anomaly]));
+            hydratedItems = items.map((transaction) => ({
+              ...transaction,
+              ...(byId.has(transaction.id) ? { anomaly: byId.get(transaction.id) } : {}),
+            }));
+          } catch {
+            if (active) toast.error("Saved anomaly analysis could not be loaded.");
+          }
+          if (active) dispatch({ type: "hydrate", payload: { transactions: hydratedItems } });
         })
         .catch(() => {
           if (active) {
@@ -219,10 +229,19 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       void preferencesService
         .get()
         .then((preferences) => {
-          if (active) dispatch({ type: "hydrate", payload: preferences });
+          if (active) {
+            dispatch({ type: "hydrate", payload: preferences });
+            setPreferencesReady(true);
+          }
         })
-        .catch(() => active && toast.error("Saved profile and preferences could not be loaded."));
+        .catch(() => {
+          if (active) {
+            setPreferencesReady(true);
+            toast.error("Saved profile and preferences could not be loaded.");
+          }
+        });
     } else if (status === "unauthenticated") {
+      setPreferencesReady(false);
       dispatch({ type: "reset" });
     }
     return () => {
@@ -231,12 +250,12 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   }, [status, user]);
 
   useEffect(() => {
-    if (!state.hydrated) return;
-    const { hydrated: _h, ...rest } = state;
+    if (!state.hydrated || status !== "authenticated" || !user || !preferencesReady) return;
+    const key = `${KEY}:${user.id}`;
     if (state.settings.privacy.persistLocally) {
-      storage.set(KEY, { settings: rest.settings, period: rest.period });
-    } else storage.clearAll();
-  }, [state]);
+      storage.set(key, { period: state.period });
+    } else storage.remove(key);
+  }, [state.period, state.settings.privacy.persistLocally, status, user, preferencesReady]);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", state.settings.theme === "dark");
