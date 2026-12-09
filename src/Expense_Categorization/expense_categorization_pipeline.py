@@ -15,7 +15,7 @@ import pandas as pd
 
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "expense_classifier_pipeline.pkl"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_INPUT_CSV = PROJECT_ROOT / "Test Assets" / "PhonePe_Statement_Aug2025_Aug2026.csv"
+DEFAULT_INPUT_CSV = PROJECT_ROOT / "tests" / "fixtures" / "synthetic_transactions.csv"
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "output" / "PhonePe_Statement_Aug2025_Aug2026_categorized.csv"
 OUTPUT_COLUMNS = ("transaction_text", "amount", "payment_method", "transaction_type")
 ALIASES = {

@@ -1,0 +1,4 @@
+transaction_date,transaction_text,description,transaction,amount,payment_method,transaction_type,category,data_origin
+2026-01-03,Synthetic grocery purchase,Synthetic grocery purchase,Debit,24.50,UPI,Debit,Food,SYNTHETIC
+2026-01-05,Synthetic monthly income,Synthetic monthly income,Credit,1250.00,Bank Transfer,Credit,Income,SYNTHETIC
+2026-01-08,Synthetic utility payment,Synthetic utility payment,Debit,42.00,Card,Debit,Utilities,SYNTHETIC

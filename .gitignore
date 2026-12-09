@@ -51,10 +51,10 @@ __pycache__/
 *.key
 
 # Local financial statements and transaction exports
-/statement*.pdf
+*.pdf
 /statement*.csv
 /Test Assets/
-/data/raw/
+data/raw/
 /data/output/
 
 .lovable/

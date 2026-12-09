@@ -1,0 +1,4 @@
+sample_id,age,gender,income,debt,credit_score,monthly_spend,data_origin
+SYNTHETIC-001,28,Other,3200,450,700,780,SYNTHETIC
+SYNTHETIC-002,35,Other,4100,600,720,950,SYNTHETIC
+SYNTHETIC-003,42,Other,5200,800,740,1120,SYNTHETIC

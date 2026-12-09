@@ -1,5 +1,6 @@
 import pandas as pd
 import joblib
+import numpy as np
 
 # --------------------------------------------------
 # 1. Load model
@@ -15,7 +16,7 @@ print("Model loaded successfully!")
 # 2. Load single CSV
 # --------------------------------------------------
 
-CSV_PATH = "Test Assets/PhonePe_Statement_Aug2025_Aug2026.csv"
+CSV_PATH = "tests/fixtures/synthetic_transactions.csv"
 
 df = pd.read_csv(CSV_PATH)
 
@@ -73,6 +74,7 @@ X["amount"] = pd.to_numeric(
     X["amount"],
     errors="coerce"
 )
+X["amount_log"] = np.log1p(X["amount"])
 
 
 # --------------------------------------------------

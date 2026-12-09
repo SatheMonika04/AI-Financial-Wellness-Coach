@@ -1,0 +1,8 @@
+Apply this patch from the repository root.
+
+1. Copy the `src` directory from this ZIP into your repository's `src` directory, merging folders.
+2. Edit `requirements.txt` and add `google-genai`.
+3. Edit `src/main.py`: import `chat_router` from `src.api.chat` and include it with `app.include_router(chat_router)`.
+4. Edit `src/layouts/AppLayout.tsx`: import `FinancialChatWidget` and render `<FinancialChatWidget />` once in the outer layout after `</SidebarInset>`.
+5. Add GEMINI_API_KEY and GEMINI_MODEL to your private backend .env.
+6. Install dependency and run tests/smoke checks as described in README_CHATBOT_SETUP.md.

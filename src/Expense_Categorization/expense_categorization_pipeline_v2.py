@@ -24,7 +24,7 @@ from src.pdf_processing.pipeline import process_bank_statement_to_dataframe
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "expense_classifier_pipeline_v6.pkl"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_COLUMNS = ("transaction_text", "amount", "payment_method", "transaction_type")
-DEFAULT_INPUT_CSV = PROJECT_ROOT / "Test Assets" / "PhonePe_Statement_Aug2025_Aug2026.csv"
+DEFAULT_INPUT_CSV = PROJECT_ROOT / "test_assests" / "transactions_sample.csv"
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "output" / "PhonePe_Statement_Aug2025_Aug2026_categorized.csv"
 
 LOW_CONFIDENCE_THRESHOLD = 0.6

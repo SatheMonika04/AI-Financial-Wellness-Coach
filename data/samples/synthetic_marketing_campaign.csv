@@ -1,0 +1,4 @@
+sample_id,age,income,campaign,purchases,response,data_origin
+SYNTHETIC-001,28,3200,Sample Campaign A,2,No,SYNTHETIC
+SYNTHETIC-002,35,4100,Sample Campaign B,4,Yes,SYNTHETIC
+SYNTHETIC-003,42,5200,Sample Campaign A,1,No,SYNTHETIC

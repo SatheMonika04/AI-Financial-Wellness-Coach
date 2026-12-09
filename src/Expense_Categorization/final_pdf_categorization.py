@@ -6,7 +6,6 @@ import pandas as pd
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "expense_classifier_pipeline_v6.pkl"
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_COLUMNS = ("transaction_text", "amount", "payment_method", "transaction_type")
-DEFAULT_INPUT_CSV = PROJECT_ROOT / "Test Assets" / "PhonePe_Statement_Aug2025_Aug2026.csv"
 DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "output" / "PhonePe_Statement_Aug2025_Aug2026_categorized.csv"
 
 
@@ -25,7 +24,3 @@ def convert_csv_and_categorize(pdf_path: str | Path, output_csv_path: str | Path
     print(f"Saved categorized transactions to {output_csv_path}")
     
     return categorized_df
-
-
-convert_csv_and_categorize("D:/clg_project/AI-Financial-Wellness-Coach/Test Assets/statement 3.pdf", 
-                           "D:/clg_project/AI-Financial-Wellness-Coach/data/output/transactions_categorized_5.csv") 

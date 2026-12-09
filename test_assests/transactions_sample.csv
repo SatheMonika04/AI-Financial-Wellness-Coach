@@ -1,0 +1,72 @@
+Date,Description,Amount,Type,Payment Method
+2026-10-01,Monthly pocket money from father,15000.00,credit,Net Banking
+2026-10-01,Hostel rent October,6500.00,debit,UPI
+2026-10-02,Swiggy order biryani,289.00,debit,UPI
+2026-10-02,Zomato pizza dinner,449.00,debit,Credit Card
+2026-10-03,Uber ride to college,142.00,debit,UPI
+2026-10-03,Ola auto to railway station,96.00,debit,UPI
+2026-10-04,DMart groceries,1260.50,debit,Debit Card
+2026-10-04,Netflix subscription,199.00,debit,Credit Card
+2026-10-05,Spotify Premium student plan,59.00,debit,UPI
+2026-10-05,Airtel prepaid recharge,299.00,debit,UPI
+2026-10-06,Amazon order phone case,399.00,debit,Credit Card
+2026-10-06,Flipkart order running shoes,1899.00,debit,Credit Card
+2026-10-07,Udemy course Python for Data Science,499.00,debit,Credit Card
+2026-10-07,Chai Sutta Bar,80.00,debit,Cash
+2026-10-08,Apollo Pharmacy medicines,356.00,debit,UPI
+2026-10-08,BookMyShow movie tickets,520.00,debit,UPI
+2026-10-09,MSEB electricity bill,780.00,debit,Net Banking
+2026-10-09,Jio Fiber broadband,499.00,debit,UPI
+2026-10-10,Freelance project payment,4500.00,credit,UPI
+2026-10-10,Starbucks coffee,310.00,debit,Debit Card
+2026-10-11,Petrol pump bike fuel,500.00,debit,Cash
+2026-10-11,Big Bazaar vegetables and fruits,640.00,debit,UPI
+2026-10-12,IRCTC train ticket Latur to Pune,385.00,debit,Net Banking
+2026-10-12,Dominos pizza,399.00,debit,UPI
+2026-10-13,College library fine,50.00,debit,Cash
+2026-10-13,Photocopy and printouts,60.00,debit,Cash
+2026-10-14,Myntra order t-shirts,1299.00,debit,Credit Card
+2026-10-14,Gym membership monthly,800.00,debit,UPI
+2026-10-15,Dr Patil clinic consultation,500.00,debit,Cash
+2026-10-15,YouTube Premium,149.00,debit,UPI
+2026-10-16,Rapido bike taxi,68.00,debit,UPI
+2026-10-16,McDonalds meal,275.00,debit,Debit Card
+2026-10-17,Coursera subscription,3200.00,debit,Credit Card
+2026-10-17,Cinepolis snacks,240.00,debit,UPI
+2026-10-18,Reliance Fresh groceries,980.00,debit,UPI
+2026-10-18,Cashback reward credited,50.00,credit,UPI
+2026-10-19,Blinkit instant delivery snacks,342.00,debit,UPI
+2026-10-19,Zepto groceries,415.00,debit,UPI
+2026-10-20,Mess monthly fee,3000.00,debit,UPI
+2026-10-20,Exam fee SRTMU,1100.00,debit,Net Banking
+2026-10-21,Amazon Prime annual membership,1499.00,debit,Credit Card
+2026-10-21,Barber haircut,150.00,debit,Cash
+2026-10-22,MakeMyTrip bus ticket,550.00,debit,UPI
+2026-10-22,Burger King,330.00,debit,UPI
+2026-10-23,Notebook and stationery shop,210.00,debit,Cash
+2026-10-23,Google Play app purchase,129.00,debit,UPI
+2026-10-24,Refund from Flipkart,1899.00,credit,Net Banking
+2026-10-24,Tea stall,30.00,debit,Cash
+2026-10-25,PVR cinema tickets,600.00,debit,Credit Card
+2026-10-25,Pizza Hut combo,549.00,debit,Credit Card
+2026-10-26,Mobile data pack Jio,239.00,debit,UPI
+2026-10-26,Metro card recharge,300.00,debit,UPI
+2026-10-27,Lenskart eyeglasses,1800.00,debit,Debit Card
+2026-10-27,1mg medicine order,420.00,debit,UPI
+2026-10-28,Cafe Coffee Day,220.00,debit,UPI
+2026-10-28,Open Source Hackathon prize,2000.00,credit,UPI
+2026-10-29,Domestic flight booking IndiGo,4800.00,debit,Credit Card
+2026-10-29,Hotel booking OYO,1650.00,debit,Credit Card
+2026-10-30,Water bill municipal,150.00,debit,Net Banking
+2026-10-30,ATM cash withdrawal,2000.00,debit,Debit Card
+2026-10-31,Amazon Pay Later repayment,1200.00,debit,Net Banking
+2026-10-31,Interest credited savings account,42.35,credit,Net Banking
+2026-11-01,Monthly pocket money from father,15000.00,credit,Net Banking
+2026-11-01,Hostel rent November,6500.00,debit,UPI
+2026-11-02,Swiggy Instamart groceries,520.00,debit,UPI
+2026-11-03,Uber ride airport,610.00,debit,Credit Card
+2026-11-03,Dunzo parcel delivery,89.00,debit,UPI
+2026-11-04,Diwali shopping Westside clothes,3499.00,debit,Credit Card
+2026-11-05,Sweets and dry fruits shop,850.00,debit,Cash
+2026-11-06,Hotstar subscription,299.00,debit,UPI
+2026-11-07,Pathology lab blood test,700.00,debit,UPI

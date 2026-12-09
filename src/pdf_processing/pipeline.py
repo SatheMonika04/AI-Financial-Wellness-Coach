@@ -128,7 +128,7 @@ def process_bank_statement(file_path: str | Path, output_path: str | Path = "dat
 def main(argv: list[str] | None = None) -> None:
     """Run the pipeline from the command line."""
     parser = argparse.ArgumentParser(description="Parse a bank statement PDF into a transaction CSV.")
-    parser.add_argument("input_path", nargs="?", default="statement1.pdf", help="Path to the PDF to parse.")
+    parser.add_argument("input_path", type=Path, help="Path to the PDF to parse.")
     parser.add_argument(
         "output_path",
         nargs="?",
@@ -136,7 +136,7 @@ def main(argv: list[str] | None = None) -> None:
         help="Where to save the extracted transactions CSV.",
     )
     args = parser.parse_args(argv)
-    process_bank_statement(Path(args.input_path), Path(args.output_path))
+    process_bank_statement(args.input_path, Path(args.output_path))
 
 
 if __name__ == "__main__":

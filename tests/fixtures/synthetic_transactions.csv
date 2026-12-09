@@ -1,0 +1,4 @@
+transaction_text,amount,payment_method,transaction_type,data_origin
+Synthetic grocery purchase,24.50,UPI,Debit,SYNTHETIC
+Synthetic monthly income,1250.00,Bank Transfer,Credit,SYNTHETIC
+Synthetic utility payment,42.00,Card,Debit,SYNTHETIC

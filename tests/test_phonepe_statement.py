@@ -1,26 +1,36 @@
-"""Real-statement smoke test for the PhonePe PDF in the repository root."""
+"""Synthetic smoke test for the bank statement processing pipeline."""
 
-from pathlib import Path
-
-from src.pdf_processing.pipeline import process_bank_statement
+import src.pdf_processing.pipeline as pipeline
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PDF_PATH = PROJECT_ROOT / "statement1.pdf"
-OUTPUT_PATH = PROJECT_ROOT / "data" / "output" / "phonepe_transactions.csv"
-
-
-def test_phonepe_statement_is_parsed():
-    result = process_bank_statement(PDF_PATH, OUTPUT_PATH)
+def test_synthetic_statement_is_processed(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        pipeline,
+        "validate_pdf",
+        lambda _path: {
+            "valid": True,
+            "is_encrypted": False,
+            "is_readable": True,
+            "is_pdf": True,
+            "has_text": True,
+            "page_count": 1,
+            "error": None,
+        },
+    )
+    monkeypatch.setattr(
+        pipeline,
+        "extract_pdf_content",
+        lambda _path: [{
+            "page_number": 1,
+            "text": "01/08/2026 Synthetic grocery purchase DEBIT 24.50",
+            "tables": [],
+        }],
+    )
+    output_path = tmp_path / "synthetic_transactions.csv"
+    result = pipeline.process_bank_statement(tmp_path / "synthetic.pdf", output_path)
 
     assert result["success"], result["errors"]
     assert result["pdf_type"] == "TEXT_BASED"
-    assert result["page_count"] == 7
-    assert result["transactions_found"] > 0
-    assert result["valid_transactions"] > 0
-    assert OUTPUT_PATH.exists()
-
-
-if __name__ == "__main__":
-    print(process_bank_statement(PDF_PATH, OUTPUT_PATH))
-    print(f"CSV: {OUTPUT_PATH}")
+    assert result["transactions_found"] == 1
+    assert result["valid_transactions"] == 1
+    assert output_path.exists()
