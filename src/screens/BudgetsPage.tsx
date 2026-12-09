@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Pencil, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,7 @@ import {
   SectionCard,
 } from "@/components/common";
 import { useAppStore } from "@/store/AppStore";
-import { useBudgetRows } from "@/hooks/useFinanceData";
+import type { BudgetRow } from "@/hooks/useFinanceData";
 import { formatINR, formatPct } from "@/lib/format";
 import { EXPENSE_CATEGORIES } from "@/lib/categories";
 import { PiggyBank, ReceiptText } from "lucide-react";
@@ -22,9 +23,16 @@ import { useBudgetRecommendations } from "@/hooks/useModels";
 
 export function BudgetsPage() {
   const { state, actions } = useAppStore();
+  const queryClient = useQueryClient();
+  const detailsQuery = useQuery({
+    queryKey: ["budget-details"],
+    queryFn: budgetService.details,
+    retry: false,
+  });
   const saveBudget = async (category: (typeof EXPENSE_CATEGORIES)[number], amount: number) => {
     await budgetService.put(category, amount);
     actions.setBudget(category, amount);
+    await queryClient.invalidateQueries({ queryKey: ["budget-details"] });
   };
   const saveProfile = async (profile: typeof state.profile) => {
     const result = await preferencesService.save({ profile, settings: state.settings });
@@ -36,22 +44,56 @@ export function BudgetsPage() {
   ) => {
     try {
       await saveBudget(category, amount);
+      await detailsQuery.refetch();
       await recommendationQuery.refetch();
       toast.success(`${category} limit updated`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not apply this recommendation");
     }
   };
-  const rows = useBudgetRows("month");
+  const rows = (detailsQuery.data?.items ?? []).map((item) => ({
+    category: item.category,
+    spent: item.spent,
+    budget: item.monthlyLimit ?? 0,
+    remaining: item.remaining ?? 0,
+    pct: item.percentUsed ?? 0,
+    status: item.status === "no_limit" ? ("ok" as const) : item.status,
+  }));
   const recommendationQuery = useBudgetRecommendations();
-  const totalBudget = EXPENSE_CATEGORIES.reduce(
-    (sum, category) => sum + (state.budgets[category] ?? 0),
-    0,
-  );
-  const totalSpent = rows.reduce((sum, row) => sum + row.spent, 0);
+  const totalBudget = detailsQuery.data?.totalBudget ?? 0;
+  const totalSpent = detailsQuery.data?.totalSpent ?? 0;
   const atRisk = rows.filter((row) => row.budget > 0 && row.status !== "ok");
 
   if (!state.hydrated) return <div className="h-64 animate-pulse rounded-xl bg-muted" />;
+  if (detailsQuery.isLoading) return <div className="h-64 animate-pulse rounded-xl bg-muted" />;
+  if (detailsQuery.isError) {
+    return (
+      <div className="space-y-6">
+        <PageIntro
+          title="Budgets"
+          description="Set monthly limits for each category and compare them with your imported transactions."
+        />
+        <SectionCard>
+          <EmptyState
+            icon={ReceiptText}
+            title="Budget data unavailable"
+            description={detailsQuery.error.message}
+          />
+        </SectionCard>
+      </div>
+    );
+  }
+  if (!detailsQuery.data) {
+    return (
+      <SectionCard>
+        <EmptyState
+          icon={ReceiptText}
+          title="Budget data missing"
+          description="The budget service returned no details."
+        />
+      </SectionCard>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -62,9 +104,19 @@ export function BudgetsPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Monthly income"
-          value={state.profile.monthlyIncome ? formatINR(state.profile.monthlyIncome) : "—"}
+          value={
+            detailsQuery.data.monthlyIncome.value
+              ? formatINR(detailsQuery.data.monthlyIncome.value)
+              : "—"
+          }
           icon={Wallet}
-          hint={state.profile.monthlyIncome ? "From your profile" : "Not provided"}
+          hint={
+            detailsQuery.data.monthlyIncome.source === "profile"
+              ? "From your profile"
+              : detailsQuery.data.monthlyIncome.source === "estimated_from_transactions"
+                ? "Estimated from recent transactions"
+                : "Not provided"
+          }
         />
         <KpiCard label="Expenses this month" value={formatINR(totalSpent)} icon={ReceiptText} />
         <KpiCard
@@ -92,9 +144,15 @@ export function BudgetsPage() {
 
       <SectionCard
         title="Monthly category limits"
-        description="Monthly category limits are saved to your account. Model recommendations will be shown when their inference is available."
+        description={`Spending for ${detailsQuery.data.meta.period.label}. Monthly limits are saved to your account.`}
       >
-        {state.transactions.length === 0 && (
+        {detailsQuery.data.meta.isStale && (
+          <p className="mb-3 rounded-lg border border-warning/40 bg-warning-soft px-3 py-2 text-sm">
+            Showing the latest available transaction period ({detailsQuery.data.meta.period.label}),
+            not the current month.
+          </p>
+        )}
+        {!detailsQuery.data.meta.hasData && (
           <EmptyState
             icon={ReceiptText}
             title="No transaction data yet"
@@ -168,7 +226,7 @@ function BudgetRow({
   initial,
   save,
 }: {
-  row: ReturnType<typeof useBudgetRows>[number];
+  row: BudgetRow;
   initial: number;
   save: (amount: number) => Promise<void>;
 }) {

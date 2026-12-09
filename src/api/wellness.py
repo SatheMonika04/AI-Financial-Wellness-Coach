@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, time
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -12,13 +12,37 @@ from src.api.auth import current_user, get_db
 from src.database.financial_models import FinancialBudget, FinancialTransaction, SavingsGoal, UserPreferences
 from src.database.models import User
 from src.wellness.score_engine import WellnessInput, calculate_wellness_score, WEIGHTS
+from src.services.period import PeriodName, resolve_period
 
 router = APIRouter(prefix="/api/wellness", tags=["wellness"])
 
 
 @router.get("/score")
-def wellness_score(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict[str, Any]:
-    now = datetime.now()
+def wellness_score(
+    period: PeriodName = "latest",
+    start_date: date | None = None,
+    end_date: date | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        resolved = resolve_period(db, user.id, period, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    if not resolved.last_date:
+        return {
+            "overall": None,
+            "level": "Insufficient data",
+            "components": [],
+            "excludedComponents": list(WEIGHTS),
+            "factors": [],
+            "recommendations": [],
+            "source": "calculation",
+            "meta": resolved.metadata(),
+            "message": "Import transaction history to calculate wellness.",
+        }
+    anchor = resolved.last_date
+    now = datetime.combine(anchor, datetime.max.time()).replace(microsecond=0)
     start = (now - timedelta(days=92)).replace(hour=0, minute=0, second=0, microsecond=0)
     transactions = db.scalars(
         select(FinancialTransaction).where(
@@ -35,7 +59,17 @@ def wellness_score(user: User = Depends(current_user), db: Session = Depends(get
     incomes = sum((Decimal(row.amount) for row in transactions if row.transaction_type == "income"), Decimal(0))
     expenses = sum((Decimal(row.amount) for row in transactions if row.transaction_type == "expense"), Decimal(0))
     declared_income = Decimal(str(profile.get("monthlyIncome") or 0))
-    monthly_income = float(declared_income if declared_income > 0 else incomes / Decimal(3))
+    income_months: dict[str, Decimal] = {}
+    for row in transactions:
+        if row.transaction_type == "income":
+            month = row.transaction_date.strftime("%Y-%m")
+            income_months[month] = income_months.get(month, Decimal(0)) + Decimal(row.amount)
+    recent_income_months = sorted(income_months.items())[-3:]
+    estimated_income = (
+        sum((amount for _, amount in recent_income_months), Decimal(0)) / len(recent_income_months)
+        if recent_income_months else Decimal(0)
+    )
+    monthly_income = float(declared_income if declared_income > 0 else estimated_income)
     monthly_expenses = float(expenses / Decimal(3))
     if monthly_income <= 0:
         return {
@@ -45,6 +79,8 @@ def wellness_score(user: User = Depends(current_user), db: Session = Depends(get
             "factors": [],
             "recommendations": [],
             "source": "calculation",
+            "meta": resolved.metadata(),
+            "excludedComponents": list(WEIGHTS),
             "message": "Add monthly income or income transactions to calculate wellness.",
         }
 
@@ -122,5 +158,7 @@ def wellness_score(user: User = Depends(current_user), db: Session = Depends(get
         "factors": factors,
         "recommendations": recommendations,
         "source": "calculation",
+        "excludedComponents": [item["key"] for item in components if item["score"] is None],
+        "meta": resolved.metadata(),
         "period": {"start": start.date().isoformat(), "end": now.date().isoformat(), "months": 3},
     }

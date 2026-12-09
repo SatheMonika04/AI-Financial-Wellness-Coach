@@ -165,6 +165,11 @@ export interface ForecastResponse {
   status: "ready" | "insufficient_data";
   source: DataSource;
   forecastMethod?: "weekday_baseline";
+  isStale?: boolean;
+  forecastStartsOn?: string | null;
+  daysAvailable?: number;
+  daysRequired?: number;
+  reason?: string | null;
   generatedAt: string;
   horizonDays: number;
   minHistoryDays: number;
@@ -254,4 +259,4 @@ export interface AppSettings {
 }
 
 export type PeriodKey =
-  "this_month" | "last_month" | "last_3_months" | "last_6_months" | "last_12_months";
+  "latest" | "this_month" | "last_month" | "last_3_months" | "last_6_months" | "last_12_months";

@@ -109,7 +109,8 @@ export function ForecastPage() {
             icon={History}
             title="Forecasts aren’t available yet"
             description={
-              data?.explanation ?? "Add at least 30 days of expense history to calculate a spending baseline."
+              data?.explanation ??
+              "Add at least 30 days of expense history to calculate a spending baseline."
             }
             action={
               <Button asChild>
@@ -158,6 +159,13 @@ export function ForecastPage() {
         }
       />
 
+      {data.isStale && (
+        <div className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+          Your transaction history is stale. This forecast starts on {data.forecastStartsOn}; it is
+          not a projection for the current month.
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Next 7 days"
@@ -179,18 +187,24 @@ export function ForecastPage() {
         />
         <KpiCard
           label="Projected month-end expenses"
-          value={formatINR(projected)}
-          delta={pctChange(projected, lastMonth.expenses)}
+          value={data.isStale ? "—" : formatINR(projected)}
+          delta={!data.isStale ? pctChange(projected, lastMonth.expenses) : undefined}
           invert
-          hint="vs last month"
+          hint={
+            data.isStale ? "Current-month projection unavailable for stale data" : "vs last month"
+          }
           icon={TrendingUp}
         />
         <KpiCard
           label="Projected savings"
-          value={formatINR(projectedIncome - projected)}
-          hint={`Projected income ${formatINR(projectedIncome, { compact: true })}`}
+          value={data.isStale ? "—" : formatINR(projectedIncome - projected)}
+          hint={
+            data.isStale
+              ? "Current-month projection unavailable for stale data"
+              : `Projected income ${formatINR(projectedIncome, { compact: true })}`
+          }
           icon={PiggyBank}
-          tone={projectedIncome - projected >= 0 ? "success" : "destructive"}
+          tone={!data.isStale && projectedIncome - projected < 0 ? "destructive" : "success"}
         />
       </div>
 
@@ -286,8 +300,8 @@ export function ForecastPage() {
         </div>
         {hasIntervals && (
           <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-            <Info className="size-3" /> The displayed range is based on historical variation and
-            is indicative, not a calibrated confidence interval.
+            <Info className="size-3" /> The displayed range is based on historical variation and is
+            indicative, not a calibrated confidence interval.
           </p>
         )}
       </SectionCard>

@@ -12,6 +12,7 @@ from src.api.planning import router as planning_router
 from src.api.ml import router as ml_router
 from src.api.wellness import router as wellness_router
 from src.api.transactions import router as financial_router
+from src.api.analytics import insights_router, router as analytics_router
 from src.database.db_connection import engine
 from src.database.models import Base
 from src.database import financial_models as _financial_models
@@ -51,6 +52,8 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(financial_router)
+app.include_router(analytics_router)
+app.include_router(insights_router)
 app.include_router(planning_router)
 app.include_router(ml_router)
 app.include_router(wellness_router)

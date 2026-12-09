@@ -7,7 +7,7 @@ from typing import Literal
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import Integer, select
 from sqlalchemy.orm import Session
 
 from src.api.auth import current_user, get_db
@@ -76,23 +76,72 @@ class AnomalyRunResponse(BaseModel):
     results: list[AnomalyResult]
 
 
-@router.get("/anomalies", response_model=list[AnomalyResult])
-def list_anomaly_results(user: User = Depends(current_user), db: Session = Depends(get_db)) -> list[AnomalyResult]:
-    rows = db.scalars(
+@router.get("/anomalies")
+def list_anomaly_results(
+    details: bool = False,
+    period: str = "all",
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    from src.services.period import resolve_period
+
+    try:
+        resolved = resolve_period(db, user.id, period)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    statement = (
         select(FinancialAnomalyReview)
         .join(FinancialTransaction, FinancialTransaction.id == FinancialAnomalyReview.transaction_id)
-        .where(FinancialAnomalyReview.user_id == user.id, FinancialTransaction.user_id == user.id)
-        .order_by(FinancialAnomalyReview.detected_at.desc().nullslast())
+        .where(
+            FinancialAnomalyReview.user_id == user.id,
+            FinancialTransaction.user_id == user.id,
+        )
+    )
+    if details:
+        statement = statement.where(FinancialAnomalyReview.flagged.is_(True))
+        if resolved.start:
+            statement = statement.where(FinancialTransaction.transaction_date >= resolved.start)
+        if resolved.end:
+            statement = statement.where(FinancialTransaction.transaction_date < resolved.end + timedelta(days=1))
+    rows = db.scalars(
+        statement.order_by(FinancialAnomalyReview.detected_at.desc().nullslast())
     ).all()
-    return [
+    results = [
         AnomalyResult(
-            id=str(row.transaction_id), flagged=row.flagged, score=row.score, threshold=row.threshold,
+            id=str(row.transaction_id), flagged=bool(row.flagged), score=float(row.score), threshold=float(row.threshold),
             severity=row.severity or "low", reasons=row.reasons or [], reviewStatus=row.review_status,
             reviewHistory=([{"at": row.updated_at.isoformat(timespec="minutes"), "action": row.review_status, "note": row.note}]
                            if row.review_status != "new" else []),
             detectedAt=(row.detected_at or row.updated_at).isoformat(timespec="minutes"), source="model",
         )
         for row in rows if row.flagged is not None and row.score is not None and row.threshold is not None
+    ]
+    return {"items": results, "totalCount": len(results), "meta": resolved.metadata()} if details else results
+
+
+@router.get("/anomalies/runs")
+def list_anomaly_runs(
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+) -> list[dict]:
+    from sqlalchemy import func
+
+    rows = db.execute(
+        select(
+            FinancialAnomalyReview.detected_at,
+            func.count(FinancialAnomalyReview.id),
+            func.sum(FinancialAnomalyReview.flagged.cast(Integer)),
+        )
+        .where(
+            FinancialAnomalyReview.user_id == user.id,
+            FinancialAnomalyReview.detected_at.is_not(None),
+        )
+        .group_by(FinancialAnomalyReview.detected_at)
+        .order_by(FinancialAnomalyReview.detected_at.desc())
+    ).all()
+    return [
+        {"ranAt": detected.isoformat(timespec="seconds"), "analyzed": count, "flagged": int(flagged or 0)}
+        for detected, count, flagged in rows
     ]
 
 
@@ -292,7 +341,16 @@ def forecast(
     ).all()
     generated = datetime.utcnow().isoformat(timespec="seconds")
     dates = [row.transaction_date.date() for row in rows]
-    history_days = (max(dates) - min(dates)).days + 1 if dates else 0
+    last_date = max(dates) if dates else None
+    window_start = last_date - timedelta(days=55) if last_date else None
+    recent_rows = [
+        row for row in rows
+        if window_start and last_date
+        and window_start <= row.transaction_date.date() <= last_date
+    ]
+    available_days = len({row.transaction_date.date() for row in recent_rows})
+    history_days = (last_date - min(dates)).days + 1 if dates and last_date else 0
+    is_stale = bool(last_date and last_date < datetime.utcnow().date())
     common = {
         "source": "calculation",
         "forecastMethod": "weekday_baseline",
@@ -300,17 +358,22 @@ def forecast(
         "horizonDays": payload.horizonDays,
         "minHistoryDays": MIN_DAYS_NEEDED,
         "history": {"start": min(dates).isoformat() if dates else None, "end": max(dates).isoformat() if dates else None, "days": history_days},
+        "daysAvailable": available_days,
+        "daysRequired": MIN_DAYS_NEEDED,
+        "isStale": is_stale,
+        "forecastStartsOn": (last_date + timedelta(days=1)).isoformat() if last_date else None,
         "points": [],
         "featuresUsed": ["same-weekday spending average from up to 8 recent weeks", "historical 10th-90th percentile range"],
     }
-    if history_days < MIN_DAYS_NEEDED:
-        missing_days = MIN_DAYS_NEEDED - history_days
+    if available_days < MIN_DAYS_NEEDED:
+        missing_days = MIN_DAYS_NEEDED - available_days
         return {
             **common,
             "status": "insufficient_data",
+            "reason": "INSUFFICIENT_HISTORY",
             "categoryForecasts": [],
             "missingDays": missing_days,
-            "explanation": f"Add {missing_days} more calendar day(s) of expense history. Forecasts require at least {MIN_DAYS_NEEDED} days.",
+            "explanation": f"Your latest {available_days} days of recorded expense activity do not provide the {MIN_DAYS_NEEDED} distinct days required for a forecast.",
         }
 
     import pandas as pd
@@ -318,7 +381,7 @@ def forecast(
     transaction_frame = pd.DataFrame(
         [
             {"transaction_date": row.transaction_date, "amount": float(row.amount)}
-            for row in rows
+            for row in recent_rows
         ]
     )
     baseline_points = forecast_weekday_baseline(
@@ -326,9 +389,9 @@ def forecast(
         max(payload.horizonDays, 30),
     )
     points = baseline_points[:payload.horizonDays]
-    last_30_start = max(dates) - timedelta(days=29)
+    last_30_start = last_date - timedelta(days=29)
     category_totals: dict[str, float] = {}
-    for row in rows:
+    for row in recent_rows:
         if row.transaction_date.date() >= last_30_start:
             category_totals[row.category] = category_totals.get(row.category, 0.0) + float(row.amount)
 
@@ -357,18 +420,22 @@ def forecast(
 
 @router.get("/budget-recommendations")
 def budget_recommendations(user: User = Depends(current_user), db: Session = Depends(get_db)) -> dict:
-    if not BUDGET_MODEL_PATH.is_file():
-        raise HTTPException(status_code=503, detail="Budget recommendation model artifact is unavailable")
     preference = db.get(UserPreferences, user.id)
     profile = preference.profile if preference else {}
     required = ("age", "occupation", "savingsGoal", "financialGoal", "creditScore", "totalDebt")
     missing = [key for key in required if profile.get(key) is None or profile.get(key) == ""]
-    if missing:
-        raise HTTPException(status_code=422, detail=f"Complete these profile fields before requesting model recommendations: {', '.join(missing)}")
+    latest = db.scalar(
+        select(FinancialTransaction.transaction_date)
+        .where(FinancialTransaction.user_id == user.id)
+        .order_by(FinancialTransaction.transaction_date.desc())
+        .limit(1)
+    )
+    anchor = latest or datetime.utcnow()
     txs = db.scalars(
         select(FinancialTransaction).where(
             FinancialTransaction.user_id == user.id,
-            FinancialTransaction.transaction_date >= datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=92),
+            FinancialTransaction.transaction_date >= anchor - timedelta(days=92),
+            FinancialTransaction.transaction_date <= anchor,
         )
     ).all()
     months = 3
@@ -378,16 +445,78 @@ def budget_recommendations(user: User = Depends(current_user), db: Session = Dep
             category_totals[row.category] = category_totals.get(row.category, 0.0) + float(row.amount)
     monthly_category_spend = {category: amount / months for category, amount in category_totals.items()}
     monthly_expenses = sum(monthly_category_spend.values())
-    monthly_income = float(profile.get("monthlyIncome") or 0)
+    category_names = {
+        "Housing": "Rent", "Groceries": "Groceries", "Transportation": "Transport",
+        "Dining": "Food", "Shopping": "Shopping", "Healthcare": "Healthcare",
+        "Utilities": "Bills", "Entertainment": "Entertainment", "Education": "Other", "Other": "Other",
+    }
+    stored_budgets = {
+        row.category: float(row.monthly_limit)
+        for row in db.scalars(select(FinancialBudget).where(FinancialBudget.user_id == user.id)).all()
+    }
+    profile_income = float(profile.get("monthlyIncome") or 0)
+    income_by_month: dict[str, float] = {}
+    for row in txs:
+        if row.transaction_type == "income":
+            key = row.transaction_date.strftime("%Y-%m")
+            income_by_month[key] = income_by_month.get(key, 0.0) + float(row.amount)
+    recent_income = sorted(income_by_month.items())[-3:]
+    estimated_income = sum(amount for _, amount in recent_income) / len(recent_income) if recent_income else 0.0
+    monthly_income = profile_income or estimated_income
     if monthly_income <= 0:
-        income_total = sum(float(row.amount) for row in txs if row.transaction_type == "income")
-        monthly_income = income_total / months
-    if monthly_income <= 0:
-        raise HTTPException(status_code=422, detail="Set monthly income or add income transactions before requesting recommendations")
-    monthly_savings_goal = float(profile["savingsGoal"])
-    if not isinstance(profile["occupation"], str) or not isinstance(profile["financialGoal"], str):
-        raise HTTPException(status_code=422, detail="Occupation and financial goal must be text")
+        missing.append("monthlyIncome")
+    monthly_category_spend = {
+        category: amount / months for category, amount in category_totals.items()
+    }
+    monthly_expenses = sum(monthly_category_spend.values())
+
+    fallback_reason = (
+        "PROFILE_INCOMPLETE" if missing
+        else "MODEL_UNAVAILABLE" if not BUDGET_MODEL_PATH.is_file()
+        else None
+    )
+    if fallback_reason:
+        if monthly_income <= 0:
+            return {
+                "recommendations": [],
+                "generatedAt": datetime.utcnow().isoformat(timespec="seconds"),
+                "source": "rule_based_50_30_20",
+                "reason": "PROFILE_INCOMPLETE",
+                "missingFields": missing,
+                "monthlyIncome": {"value": None, "source": None},
+            }
+        essential = {"Housing", "Groceries", "Transportation", "Healthcare", "Utilities", "Education"}
+        essential_spend = sum(monthly_category_spend.get(category, 0.0) for category in essential)
+        discretionary_spend = sum(value for category, value in monthly_category_spend.items() if category not in essential)
+        recommendations = []
+        for category in category_names:
+            actual = monthly_category_spend.get(category, 0.0)
+            pool = monthly_income * (0.5 if category in essential else 0.3)
+            group_spend = essential_spend if category in essential else discretionary_spend
+            proposed = min(actual, pool * actual / group_spend) if group_spend else 0.0
+            recommendations.append({
+                "category": category,
+                "actual": round(actual, 2),
+                "current": stored_budgets.get(category, 0.0),
+                "recommended": round(proposed, 2),
+                "explanation": (
+                    "Rule-based estimate from your own three-month average and a 50/30/20 "
+                    "income framework; this is not model output."
+                ),
+            })
+        return {
+            "recommendations": recommendations,
+            "generatedAt": datetime.utcnow().isoformat(timespec="seconds"),
+            "source": "rule_based_50_30_20",
+            "reason": fallback_reason,
+            "missingFields": missing,
+            "monthlyIncome": {"value": monthly_income or None, "source": "profile" if profile_income else "estimated_from_transactions" if estimated_income else None},
+        }
+
     try:
+        monthly_savings_goal = float(profile["savingsGoal"])
+        if not isinstance(profile["occupation"], str) or not isinstance(profile["financialGoal"], str):
+            raise ValueError
         age = int(profile["age"])
         credit_score = int(profile["creditScore"])
         total_debt = float(profile["totalDebt"])
@@ -400,15 +529,6 @@ def budget_recommendations(user: User = Depends(current_user), db: Session = Dep
         raise HTTPException(status_code=422, detail="Financial profile values are invalid") from None
     import pandas as pd
 
-    category_names = {
-        "Housing": "Rent", "Groceries": "Groceries", "Transportation": "Transport",
-        "Dining": "Food", "Shopping": "Shopping", "Healthcare": "Healthcare",
-        "Utilities": "Bills", "Entertainment": "Entertainment", "Education": "Other", "Other": "Other",
-    }
-    stored_budgets = {
-        row.category: float(row.monthly_limit)
-        for row in db.scalars(select(FinancialBudget).where(FinancialBudget.user_id == user.id)).all()
-    }
     recommended = []
     occupation = profile["occupation"].strip()
     for category, model_category in category_names.items():
@@ -441,4 +561,11 @@ def budget_recommendations(user: User = Depends(current_user), db: Session = Dep
             "recommended": round(proposed, 2),
             "explanation": f"Model estimate uses your three-month average spending of {actual:.2f}, monthly income, saved profile inputs, and the model's training-time category features.",
         })
-    return {"recommendations": recommended, "generatedAt": datetime.utcnow().isoformat(timespec="seconds"), "source": "model"}
+    return {
+        "recommendations": recommended,
+        "generatedAt": datetime.utcnow().isoformat(timespec="seconds"),
+        "source": "model",
+        "reason": None,
+        "missingFields": [],
+        "monthlyIncome": {"value": monthly_income, "source": "profile" if profile_income else "estimated_from_transactions"},
+    }

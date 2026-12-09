@@ -59,7 +59,7 @@ function createInitial(): AppState {
     goals: [],
     profile: { name: "", email: "", monthlyIncome: 0 },
     settings: DEFAULT_SETTINGS,
-    period: "this_month",
+    period: "latest",
     decisions: {},
     readNotifications: [],
   };
@@ -177,7 +177,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     let active = true;
     if (status === "authenticated" && user) {
       setPreferencesReady(false);
-      dispatch({ type: "hydrate", payload: { period: storage.get<{ period: PeriodKey }>(`${KEY}:${user.id}`)?.period ?? "this_month" } });
+      dispatch({ type: "hydrate", payload: { period: storage.get<{ period: PeriodKey }>(`${KEY}:${user.id}`)?.period ?? "latest" } });
       dispatch({
         type: "hydrate",
         payload: { profile: { name: user.name, email: user.email, monthlyIncome: 0 } },
