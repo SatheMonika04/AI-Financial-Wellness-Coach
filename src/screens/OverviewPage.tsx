@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Area,
@@ -48,11 +48,12 @@ import {
 import { PeriodSelect } from "@/components/layout/TopBar";
 import { TransactionDetailSheet } from "@/components/transactions/TransactionDetailSheet";
 import { useAppStore } from "@/store/AppStore";
-import { useBudgetRows, usePeriodData } from "@/hooks/useFinanceData";
+import { usePeriodData } from "@/hooks/useFinanceData";
 import { useForecast } from "@/hooks/useModels";
-import { dailySeries, inRange, monthlySeries, totals } from "@/lib/analytics";
+import { useAnalyticsOverview } from "@/hooks/useAnalytics";
 import { formatDate, formatINR, formatPct, pctChange } from "@/lib/format";
 import { CATEGORY_META } from "@/lib/categories";
+import { inRange, totals } from "@/lib/analytics";
 import { TODAY } from "@/lib/period";
 import { startOfMonth } from "date-fns";
 
@@ -62,38 +63,77 @@ function greeting() {
 }
 
 export function OverviewPage() {
-  const { state } = useAppStore();
-  const { range, current, prev, totals: t, prevTotals: pt, categories } = usePeriodData();
-  const rows = useBudgetRows("period");
+  const { state, actions } = useAppStore();
+  const { range } = usePeriodData();
   const [months, setMonths] = useState("6");
   const [openTx, setOpenTx] = useState<string | null>(null);
   const navigate = useNavigate();
-
-  const monthly = useMemo(
-    () => monthlySeries(state.transactions, Number(months)),
-    [state.transactions, months],
-  );
-  const trend = useMemo(() => {
-    if (range.months === 1)
-      return dailySeries(current, range.start, range.end < TODAY ? range.end : TODAY).map((d) => ({
-        label: d.label,
-        amount: d.amount,
-      }));
-    return monthlySeries(state.transactions, range.months).map((m) => ({
-      label: m.label,
-      amount: m.expenses,
-    }));
-  }, [current, range, state.transactions]);
-
-  const budgetTotal = rows.reduce((s, r) => s + r.budget, 0);
-  const budgetSpent = rows.reduce((s, r) => s + r.spent, 0);
+  const overviewQuery = useAnalyticsOverview(state.period, Number(months));
+  const overview = overviewQuery.data;
+  const metric = (key: string) => overview?.kpis.metrics[key]?.value;
+  const previous = (key: string) => overview?.kpis.metrics[key]?.previous;
+  const t = {
+    income: metric("income") as number | null,
+    expenses: metric("expenses") as number | null,
+    savings: metric("currentSavings") as number | null,
+    savingsRate: metric("savingsRate") as number | null,
+  };
+  const pt = {
+    income: previous("income") as number | null,
+    expenses: previous("expenses") as number | null,
+    savings: previous("currentSavings") as number | null,
+    savingsRate: previous("savingsRate") as number | null,
+  };
+  const categories = (overview?.categories.items ?? []).map((item) => ({
+    category: item.category as keyof typeof CATEGORY_META,
+    amount: item.amount,
+    pct: item.percent / 100,
+  }));
+  const monthly =
+    overview?.monthly.items.map((item) => ({
+      label: item.label,
+      income: item.income,
+      expenses: item.expenses,
+      savings: item.net,
+    })) ?? [];
+  const trend =
+    overview?.trend.items.map((item) => ({
+      label: format(
+        parseISO(item.date),
+        state.period === "latest" || state.period === "this_month" ? "d MMM" : "MMM d",
+      ),
+      amount: item.amount,
+    })) ?? [];
+  const rows = (overview?.budgetHealth.categories ?? []).map((item) => ({
+    category: item.category as keyof typeof CATEGORY_META,
+    spent: item.spent,
+    budget: item.limit ?? 0,
+    remaining: item.remaining ?? 0,
+    pct: item.percentUsed ?? (item.spent ? 1.5 : 0),
+    status: item.status === "no_limit" ? ("ok" as const) : item.status,
+  }));
+  const budgetTotal = overview?.budgetHealth.totalBudget ?? 0;
+  const budgetSpent = overview?.budgetHealth.totalSpent ?? 0;
   const utilization = budgetTotal ? budgetSpent / budgetTotal : null;
-  const analyzedTransactions = current.filter((transaction) => transaction.anomaly != null).length;
-  const unusualTransactions = current.filter((transaction) => transaction.anomaly?.flagged).length;
-  const recent = state.transactions.slice(0, 7);
+  const unusualTransactions = overview?.anomalyCount ?? 0;
+  const recent = overview?.recentTransactions ?? [];
   const firstName = state.profile.name.split(" ")[0];
 
-  if (!state.hydrated) return <OverviewSkeleton />;
+  if (!state.hydrated || overviewQuery.isLoading) return <OverviewSkeleton />;
+  if (overviewQuery.isError) {
+    return (
+      <div className="space-y-4">
+        <h1 className="font-display text-2xl font-semibold">Financial overview</h1>
+        <SectionCard>
+          <EmptyState
+            icon={ReceiptText}
+            title="Overview unavailable"
+            description={overviewQuery.error.message}
+          />
+        </SectionCard>
+      </div>
+    );
+  }
 
   if (state.transactions.length === 0)
     return (
@@ -146,9 +186,15 @@ export function OverviewPage() {
               {greeting()}, {firstName}
             </h1>
             <p className="mt-2 max-w-xl text-sm opacity-85">
-              Showing <span className="font-semibold">{range.label.toLowerCase()}</span> ·{" "}
-              {range.rangeLabel}. You've saved{" "}
-              <span className="font-semibold">{formatINR(Math.max(0, t.savings))}</span> so far.
+              Showing{" "}
+              <span className="font-semibold">
+                {overview?.meta.period.label ?? range.label.toLowerCase()}
+              </span>
+              . You've saved{" "}
+              <span className="font-semibold">
+                {t.savings == null ? "—" : formatINR(Math.max(0, t.savings))}
+              </span>{" "}
+              so far.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -171,25 +217,43 @@ export function OverviewPage() {
         <div className="pointer-events-none absolute -bottom-24 right-24 size-56 rounded-full bg-primary-foreground/5" />
       </div>
 
+      {overview?.meta.isStale && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+          <span>
+            Showing {overview.meta.period.label}, your latest data. Import a newer statement to see
+            this month.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => actions.setPeriod("this_month")}>
+            Switch to this month
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <KpiCard
           label="Total income"
-          value={formatINR(t.income)}
-          delta={pctChange(t.income, pt.income)}
+          value={t.income == null ? "—" : formatINR(t.income)}
+          delta={t.income != null && pt.income != null ? pctChange(t.income, pt.income) : undefined}
           icon={Wallet}
           tone="success"
         />
         <KpiCard
           label="Total expenses"
-          value={formatINR(t.expenses)}
-          delta={pctChange(t.expenses, pt.expenses)}
+          value={t.expenses == null ? "—" : formatINR(t.expenses)}
+          delta={
+            t.expenses != null && pt.expenses != null
+              ? pctChange(t.expenses, pt.expenses)
+              : undefined
+          }
           invert
           icon={ReceiptText}
         />
         <KpiCard
           label="Current savings"
-          value={formatINR(t.savings)}
-          delta={pctChange(t.savings, pt.savings)}
+          value={t.savings == null ? "—" : formatINR(t.savings)}
+          delta={
+            t.savings != null && pt.savings != null ? pctChange(t.savings, pt.savings) : undefined
+          }
           icon={PiggyBank}
           tone="success"
         />
@@ -226,11 +290,7 @@ export function OverviewPage() {
           value={String(unusualTransactions)}
           icon={AlertTriangle}
           tone={unusualTransactions ? "warning" : "ai"}
-          hint={
-            analyzedTransactions
-              ? `${analyzedTransactions} analyzed in this period`
-              : "Run analysis to check this period"
-          }
+          hint={`${unusualTransactions} flagged in this period`}
         />
       </div>
       <p className="-mt-3 text-[11px] text-muted-foreground">Changes shown {range.compareLabel}.</p>
@@ -323,7 +383,7 @@ export function OverviewPage() {
                   <div>
                     <p className="text-[11px] text-muted-foreground">Spent</p>
                     <p className="font-display text-lg font-semibold num">
-                      {formatINR(t.expenses, { compact: true })}
+                      {t.expenses == null ? "—" : formatINR(t.expenses, { compact: true })}
                     </p>
                   </div>
                 </div>
@@ -454,11 +514,26 @@ export function OverviewPage() {
             </span>
           }
         >
-          <EmptyState
-            icon={Sparkles}
-            title="Insights aren’t available yet"
-            description="Insights will be available once your financial data has been processed."
-          />
+          {overview?.insights.length ? (
+            <ul className="space-y-3">
+              {overview.insights.map((insight) => (
+                <li key={insight.id} className="rounded-lg border p-3">
+                  <p className="text-sm font-semibold">{insight.title}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">{insight.body}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Sparkles}
+              title={
+                overview?.meta.reason === "NO_DATA_AT_ALL"
+                  ? "No financial insights yet"
+                  : "No insights for this period"
+              }
+              description="Insights appear when saved transactions provide enough context."
+            />
+          )}
         </SectionCard>
       </div>
 
@@ -561,7 +636,11 @@ function OutlookCard() {
   return (
     <SectionCard
       title="Upcoming outlook"
-      description={`Rest of ${format(TODAY, "MMMM")} · ${daysLeft} days left`}
+      description={
+        data?.isStale
+          ? `Forecast starts ${data.forecastStartsOn}`
+          : `Rest of ${format(TODAY, "MMMM")} · ${daysLeft} days left`
+      }
     >
       {isLoading ? (
         <div className="space-y-3">
@@ -569,13 +648,21 @@ function OutlookCard() {
           <Skeleton className="h-16" />
           <Skeleton className="h-10" />
         </div>
-      ) : rest == null ? (
+      ) : rest == null || data?.isStale ? (
         <EmptyState
           icon={TrendingUp}
-          title={error ? "Forecast unavailable" : "Forecasts aren’t available yet"}
+          title={
+            error
+              ? "Forecast unavailable"
+              : data?.isStale
+                ? "Current-month outlook unavailable"
+                : "Forecasts aren’t available yet"
+          }
           description={
             error?.message ??
-            "Forecasting needs at least 30 days of financial history."
+            (data?.isStale
+              ? `Your latest transactions are older. The next forecast starts ${data.forecastStartsOn}; import a newer statement for a current-month outlook.`
+              : "Forecasting needs at least 30 days of financial history.")
           }
         />
       ) : (

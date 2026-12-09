@@ -150,9 +150,7 @@ function RootContent() {
     if (status === "loading") return;
     if (!isPublicRoute && status === "unauthenticated") {
       sessionStorage.setItem("auth_redirect", pathname);
-      void navigate({ to: "/login" });
-    } else if ((pathname === "/login" || pathname === "/signup") && status === "authenticated") {
-      void navigate({ to: "/overview" });
+      void navigate({ to: "/login", replace: true });
     }
   }, [isPublicRoute, navigate, pathname, status]);
 

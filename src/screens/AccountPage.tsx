@@ -22,8 +22,8 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
   const auth = useAuth();
+  const navigate = useNavigate();
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -62,11 +62,11 @@ export function AccountPage({ mode }: { mode: "login" | "signup" }) {
         await auth.login(email, password);
         const requested = sessionStorage.getItem("auth_redirect");
         sessionStorage.removeItem("auth_redirect");
-        if (requested?.startsWith("/") && !requested.startsWith("/login")) {
-          await navigate({ to: requested as never });
-        } else {
-          await navigate({ to: "/overview" });
-        }
+        const destination =
+          requested?.startsWith("/") && !["/", "/login", "/signup"].includes(requested)
+            ? requested
+            : "/overview";
+        await navigate({ to: destination as never, replace: true });
       }
     } catch (err) {
       const apiError = err instanceof ApiError ? err : null;

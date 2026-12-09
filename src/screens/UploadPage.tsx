@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import type { ColumnMapping, ImportCandidate } from "@/types";
 import { transactionService } from "@/services/transactionService";
 import { categorizationService } from "@/services/categorizationService";
+import { anomalyService } from "@/services/anomalyService";
 
 const NONE = "__none__";
 const MAX = 10 * 1024 * 1024;
@@ -173,6 +174,30 @@ export function UploadPage() {
       actions.addTransactions(result.transactions);
       setDone(result.importedRows);
       toast.success(`Imported ${result.importedRows} transactions`);
+      if (result.transactions.length) {
+        try {
+          let analyzed = 0;
+          let flagged = 0;
+          for (let offset = 0; offset < result.transactions.length; offset += 500) {
+            const batch = result.transactions.slice(offset, offset + 500);
+            const analysis = await anomalyService.runDetection(batch);
+            analysis.results.forEach(({ id, ...anomaly }) => actions.setAnomaly(id, anomaly));
+            analyzed += analysis.analyzed;
+            flagged += analysis.flagged;
+          }
+          toast.info(
+            `Automatically analyzed ${analyzed} imported transactions; ${flagged} flagged for review.`,
+          );
+        } catch (analysisError) {
+          const message =
+            analysisError instanceof Error
+              ? analysisError.message
+              : "Anomaly analysis is unavailable.";
+          toast.info(
+            `Import succeeded, but automatic anomaly analysis could not finish: ${message}`,
+          );
+        }
+      }
       if (result.duplicateRowsSkipped || result.invalidRows)
         toast.info(
           `${result.duplicateRowsSkipped} duplicates skipped; ${result.invalidRows} invalid rows rejected.`,

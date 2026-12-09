@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from src.api.auth import current_user, get_db
 from src.database.financial_models import FinancialBudget, FinancialTransaction, SavingsGoal, UserPreferences
 from src.database.models import User
+from src.services.period import resolve_period
 
 router = APIRouter(prefix="/api", tags=["financial planning"])
 EXPENSE_CATEGORIES = {
@@ -38,6 +39,7 @@ class BudgetOutput(BaseModel):
     spent: float
     remaining: float
     percentUsed: float
+    status: str = "no_limit"
 
 
 class GoalInput(BaseModel):
@@ -98,14 +100,14 @@ class PreferenceInput(BaseModel):
 
 
 def _budget_output(db: Session, user_id: int, budget: FinancialBudget) -> BudgetOutput:
-    now = datetime.now()
-    start = datetime.combine(now.date().replace(day=1), time.min)
+    resolved = resolve_period(db, user_id, "latest")
     spent = db.scalar(
         select(func.coalesce(func.sum(FinancialTransaction.amount), 0)).where(
             FinancialTransaction.user_id == user_id,
             FinancialTransaction.category == budget.category,
             FinancialTransaction.transaction_type == "expense",
-            FinancialTransaction.transaction_date >= start,
+            FinancialTransaction.transaction_date >= resolved.start if resolved.start else False,
+            FinancialTransaction.transaction_date < resolved.end + timedelta(days=1) if resolved.end else False,
         )
     ) or Decimal("0")
     limit = Decimal(budget.monthly_limit)
@@ -116,6 +118,7 @@ def _budget_output(db: Session, user_id: int, budget: FinancialBudget) -> Budget
         spent=float(used),
         remaining=float(limit - used),
         percentUsed=float(used / limit) if limit else (1.0 if used else 0.0),
+        status="no_limit" if not limit else "over" if used > limit else "warning" if used >= limit * Decimal("0.85") else "ok",
     )
 
 
@@ -128,10 +131,74 @@ def _goal_output(goal: SavingsGoal) -> GoalOutput:
     )
 
 
-@router.get("/budgets", response_model=list[BudgetOutput])
-def list_budgets(user: User = Depends(current_user), db: Session = Depends(get_db)):
+@router.get("/budgets")
+def list_budgets(
+    details: bool = False,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     budgets = db.scalars(select(FinancialBudget).where(FinancialBudget.user_id == user.id)).all()
-    return [_budget_output(db, user.id, item) for item in budgets]
+    saved = [_budget_output(db, user.id, item).model_dump() for item in budgets]
+    if not details:
+        return saved
+
+    resolved = resolve_period(db, user.id, "latest")
+    transactions = db.scalars(
+        select(FinancialTransaction).where(
+            FinancialTransaction.user_id == user.id,
+            FinancialTransaction.transaction_type == "expense",
+            FinancialTransaction.transaction_date >= resolved.start if resolved.start else False,
+            FinancialTransaction.transaction_date < resolved.end + timedelta(days=1) if resolved.end else False,
+        )
+    ).all()
+    spends = {}
+    for row in transactions:
+        spends[row.category] = spends.get(row.category, Decimal(0)) + Decimal(row.amount)
+    limits = {item["category"]: Decimal(str(item["monthlyLimit"])) for item in saved}
+    items = []
+    for category in sorted(set(EXPENSE_CATEGORIES) | set(spends) | set(limits)):
+        limit = limits.get(category, Decimal(0))
+        spent = spends.get(category, Decimal(0))
+        pct = float(spent / limit) if limit else 0.0
+        items.append({
+            "category": category,
+            "monthlyLimit": float(limit) if limit else None,
+            "spent": float(spent),
+            "remaining": float(limit - spent) if limit else None,
+            "percentUsed": pct if limit else None,
+            "status": "no_limit" if not limit else "over" if pct > 1 else "warning" if pct >= 0.85 else "ok",
+        })
+
+    preferences = db.get(UserPreferences, user.id)
+    profile_income = (preferences.profile if preferences else {}).get("monthlyIncome")
+    income_source = "profile" if profile_income else None
+    monthly_income = float(profile_income) if profile_income else None
+    if monthly_income is None:
+        income_rows = db.scalars(
+            select(FinancialTransaction).where(
+                FinancialTransaction.user_id == user.id,
+                FinancialTransaction.transaction_type == "income",
+                FinancialTransaction.transaction_date >= (resolved.last_date - timedelta(days=92)) if resolved.last_date else False,
+            )
+        ).all()
+        monthly = {}
+        for row in income_rows:
+            key = row.transaction_date.strftime("%Y-%m")
+            monthly[key] = monthly.get(key, Decimal(0)) + Decimal(row.amount)
+        recent_months = sorted(monthly.items())[-3:]
+        if recent_months:
+            monthly_income = float(sum((amount for _, amount in recent_months), Decimal(0)) / len(recent_months))
+            income_source = "estimated_from_transactions"
+    total_budget = sum(float(limit) for limit in limits.values())
+    total_spent = sum(float(value) for value in spends.values())
+    return {
+        "items": items,
+        "totalBudget": total_budget,
+        "totalSpent": total_spent,
+        "nearOrOverCount": sum(item["status"] in {"warning", "over"} for item in items),
+        "monthlyIncome": {"value": monthly_income, "source": income_source},
+        "meta": resolved.metadata(),
+    }
 
 
 @router.put("/budgets/{category}", response_model=BudgetOutput)

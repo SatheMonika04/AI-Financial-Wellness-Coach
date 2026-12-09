@@ -28,7 +28,7 @@ export function PublicLayout({ children }: { children: ReactNode }) {
           <PublicBrand />
           <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-4">
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link to="/overview">
+              <Link to="/login">
                 Explore the app <ArrowUpRight />
               </Link>
             </Button>

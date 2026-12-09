@@ -6,7 +6,7 @@ import io
 import logging
 import re
 import tempfile
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Literal
@@ -427,35 +427,51 @@ def parse_statement(
 
 @router.get("/api/dashboard/summary")
 def dashboard_summary(
+    period: Literal["this_month", "last_month", "3m", "6m", "12m", "ytd", "all", "custom", "latest"] = "all",
+    start_date: date | None = None,
+    end_date: date | None = None,
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ) -> dict[str, Any]:
-    """Return deterministic cash flow and category totals for this user's records."""
-    from sqlalchemy import func
+    """Return deterministic, user-scoped cash flow with period comparison metadata."""
+    from src.api.analytics import _category_rows, _kpis
+    from src.services.period import resolve_period
 
-    rows = db.execute(
-        select(
-            FinancialTransaction.transaction_type,
-            FinancialTransaction.category,
-            func.sum(FinancialTransaction.amount),
+    try:
+        resolved = resolve_period(db, user.id, period, start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    current_rows = db.scalars(
+        select(FinancialTransaction).where(
+            FinancialTransaction.user_id == user.id,
+            FinancialTransaction.transaction_date >= resolved.start if resolved.start else True,
+            FinancialTransaction.transaction_date < resolved.end + timedelta(days=1) if resolved.end else True,
         )
-        .where(FinancialTransaction.user_id == user.id)
-        .group_by(FinancialTransaction.transaction_type, FinancialTransaction.category)
     ).all()
-    income = sum((amount for kind, _, amount in rows if kind == "income"), Decimal("0"))
-    expenses = sum((amount for kind, _, amount in rows if kind == "expense"), Decimal("0"))
-    categories = [
-        {"category": category, "amount": float(amount)}
-        for kind, category, amount in rows
-        if kind == "expense"
-    ]
+    previous_rows = db.scalars(
+        select(FinancialTransaction).where(
+            FinancialTransaction.user_id == user.id,
+            FinancialTransaction.transaction_date >= resolved.previous_start if resolved.previous_start else False,
+            FinancialTransaction.transaction_date < resolved.previous_end + timedelta(days=1) if resolved.previous_end else False,
+        )
+    ).all()
+    metrics = _kpis(db, user, resolved)["metrics"]
+    income = metrics["income"]["value"] or 0
+    expenses = metrics["expenses"]["value"] or 0
+    categories = _category_rows(current_rows, previous_rows)
     return {
-        "income": float(income),
-        "expenses": float(expenses),
-        "netCashFlow": float(income - expenses),
-        "savingsRate": float((income - expenses) / income) if income else None,
-        "categoryExpenses": sorted(categories, key=lambda item: item["amount"], reverse=True),
+        "income": income,
+        "expenses": expenses,
+        "netCashFlow": metrics["netCashFlow"]["value"] or 0,
+        "savingsRate": metrics["savingsRate"]["value"],
+        "categoryExpenses": categories,
         "transactionCount": db.scalar(
-            select(func.count()).select_from(FinancialTransaction).where(FinancialTransaction.user_id == user.id)
+            select(__import__("sqlalchemy").func.count()).select_from(FinancialTransaction).where(
+                FinancialTransaction.user_id == user.id,
+                FinancialTransaction.transaction_date >= resolved.start if resolved.start else True,
+                FinancialTransaction.transaction_date < resolved.end + timedelta(days=1) if resolved.end else True,
+            )
         ) or 0,
+        "metrics": metrics,
+        "meta": resolved.metadata(),
     }

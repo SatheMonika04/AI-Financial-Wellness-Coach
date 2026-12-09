@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Bar,
@@ -14,7 +13,6 @@ import {
   YAxis,
 } from "recharts";
 import { Repeat, Sparkles } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import {
   Amount,
   CategoryBadge,
@@ -30,52 +28,74 @@ import {
 } from "@/components/common";
 import { PeriodSelect } from "@/components/layout/TopBar";
 import { useAppStore } from "@/store/AppStore";
-import { usePeriodData } from "@/hooks/useFinanceData";
-import { byMerchant, dayOfWeekSpend, isExpense, monthlySeries } from "@/lib/analytics";
+import { useAnalyticsPage } from "@/hooks/useAnalytics";
 import { formatDate, formatINR, pctChange } from "@/lib/format";
 import { CATEGORY_META } from "@/lib/categories";
-import { TODAY } from "@/lib/period";
 import { BarChart3, CalendarDays, Receipt, Store } from "lucide-react";
 
 export function AnalyticsPage() {
   const { state } = useAppStore();
-  const { range, current, totals: t, prevTotals: pt, categories, prevCategories } = usePeriodData();
+  const query = useAnalyticsPage(state.period);
   const navigate = useNavigate();
   const goCat = (category: string) => navigate({ to: "/transactions", search: { category } });
 
-  const monthly = useMemo(
-    () => monthlySeries(state.transactions, Math.max(6, range.months)),
-    [state.transactions, range.months],
-  );
-  const merchants = useMemo(() => byMerchant(current, 8), [current]);
-  const dow = useMemo(
-    () => dayOfWeekSpend(current, range.start, range.end < TODAY ? range.end : TODAY),
-    [current, range],
-  );
-  const expenses = current.filter(isExpense);
-  const avgTx = expenses.length ? t.expenses / expenses.length : 0;
-  const largest = [...expenses].sort((a, b) => b.amount - a.amount).slice(0, 6);
-  const recurring = useMemo(() => {
-    const m = new Map<
-      string,
-      { merchant: string; amount: number; category: string; count: number }
-    >();
-    state.transactions
-      .filter((x) => x.recurring && x.type === "expense")
-      .forEach((x) => {
-        const c = m.get(x.merchant) ?? {
-          merchant: x.merchant,
-          amount: x.amount,
-          category: x.category,
-          count: 0,
-        };
-        c.count++;
-        m.set(x.merchant, c);
-      });
-    return [...m.values()].sort((a, b) => b.amount - a.amount);
-  }, [state.transactions]);
+  const data = query.data;
+  const overview = data?.overview;
+  const metrics = overview?.kpis.metrics;
+  const categories = overview?.categories.items ?? [];
+  const monthly = overview?.monthly.items ?? [];
+  const merchants = data?.merchants.items ?? [];
+  const largest = data?.largest.items ?? [];
+  const recurring = data?.recurring.items ?? [];
+  const weekdayRows = data?.weekday.items ?? [];
+  const weekdayValues = weekdayRows
+    .slice(0, 5)
+    .flatMap((item) => (item.average == null ? [] : [item.average]));
+  const weekendValues = weekdayRows
+    .slice(5)
+    .flatMap((item) => (item.average == null ? [] : [item.average]));
+  const weekdayAvg = weekdayValues.length
+    ? weekdayValues.reduce((sum, value) => sum + value, 0) / weekdayValues.length
+    : 0;
+  const weekendAvg = weekendValues.length
+    ? weekendValues.reduce((sum, value) => sum + value, 0) / weekendValues.length
+    : 0;
+  const totalSpent = Number(metrics?.expenses.value ?? 0);
+  const averageTransaction = Number(metrics?.avgTransaction.value ?? 0);
+  const periodLabel = overview?.meta.period.label ?? "Selected period";
 
-  if (!state.hydrated || state.transactions.length === 0) {
+  if (!state.hydrated || query.isLoading) {
+    return <div className="h-64 animate-pulse rounded-xl bg-muted" />;
+  }
+  if (query.isError) {
+    return (
+      <div className="space-y-6">
+        <PageIntro
+          title="Analytics"
+          description="Explore trends and patterns in your financial activity."
+        />
+        <SectionCard>
+          <EmptyState
+            icon={BarChart3}
+            title="Analytics unavailable"
+            description={query.error.message}
+          />
+        </SectionCard>
+      </div>
+    );
+  }
+  if (!data || !overview) {
+    return (
+      <SectionCard>
+        <EmptyState
+          icon={BarChart3}
+          title="Analytics data missing"
+          description="The analytics service returned no page data."
+        />
+      </SectionCard>
+    );
+  }
+  if (!overview?.meta.hasData) {
     return (
       <div className="space-y-6">
         <PageIntro
@@ -94,29 +114,35 @@ export function AnalyticsPage() {
   }
 
   const mom = categories.map((c) => {
-    const p = prevCategories.find((x) => x.category === c.category)?.amount ?? 0;
+    const p = c.previousAmount;
     return {
       category: c.category,
       current: c.amount,
       previous: p,
-      change: pctChange(c.amount, p),
+      change: c.changePct,
       diff: c.amount - p,
     };
   });
-  const totalDiff = t.expenses - pt.expenses;
   const drivers = [...mom].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 3);
 
   return (
     <div className="space-y-6">
       <PageIntro
         title="Spending analytics"
-        description={`${range.label} · ${range.rangeLabel}`}
+        description={`${periodLabel} · ${overview.meta.period.start ?? "—"} – ${overview.meta.period.end ?? "—"}`}
         actions={
           <div className="sm:hidden">
             <PeriodSelect />
           </div>
         }
       />
+
+      {overview.meta.isStale && (
+        <div className="rounded-lg border border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+          Showing your latest available transaction period ({overview.meta.period.label}), not the
+          current calendar period.
+        </div>
+      )}
 
       <SectionCard
         className="border-ai/30 bg-ai-soft/30"
@@ -125,16 +151,10 @@ export function AnalyticsPage() {
             <Sparkles className="size-4 text-ai" /> What changed
           </span>
         }
-        description={range.compareLabel}
+        description={data.narrative.text}
       >
         <p className="text-sm text-foreground">
-          Total spending {totalDiff >= 0 ? "rose" : "fell"} by{" "}
-          <span className="font-semibold num">{formatINR(Math.abs(totalDiff))}</span> (
-          {pt.expenses
-            ? `${Math.round(Math.abs(totalDiff / pt.expenses) * 100)}%`
-            : "no prior data"}
-          ) to <span className="font-semibold num">{formatINR(t.expenses)}</span>.
-          {drivers.length > 0 && " Biggest contributors: "}
+          {data.narrative.text} {drivers.length > 0 && " Biggest contributors: "}
           {drivers.map((d, i) => (
             <span key={d.category}>
               <button
@@ -153,28 +173,28 @@ export function AnalyticsPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCard
           label="Total spent"
-          value={formatINR(t.expenses)}
-          delta={pctChange(t.expenses, pt.expenses)}
+          value={formatINR(totalSpent)}
+          delta={metrics?.expenses.changePct ?? undefined}
           invert
           icon={BarChart3}
         />
         <KpiCard
           label="Average transaction"
-          value={formatINR(avgTx)}
-          hint={`${expenses.length} expenses`}
+          value={formatINR(averageTransaction)}
+          hint={`${metrics?.transactionCount.value ?? 0} transactions`}
           icon={Receipt}
           tone="ai"
         />
         <KpiCard
           label="Weekday avg / day"
-          value={formatINR(dow.weekdayAvg)}
+          value={formatINR(weekdayAvg)}
           hint="Excl. recurring bills"
           icon={CalendarDays}
         />
         <KpiCard
           label="Weekend avg / day"
-          value={formatINR(dow.weekendAvg)}
-          delta={pctChange(dow.weekendAvg, dow.weekdayAvg)}
+          value={formatINR(weekendAvg)}
+          delta={pctChange(weekendAvg, weekdayAvg)}
           invert
           hint="vs weekday"
           icon={CalendarDays}
@@ -288,7 +308,13 @@ export function AnalyticsPage() {
         >
           <div className="h-64">
             <ResponsiveContainer>
-              <BarChart data={dow.rows}>
+              <BarChart
+                data={weekdayRows.map((r) => ({
+                  day: r.label,
+                  avg: r.average ?? 0,
+                  weekend: r.weekday >= 5,
+                }))}
+              >
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="day" tick={axisTick} axisLine={false} tickLine={false} />
                 <YAxis
@@ -300,8 +326,8 @@ export function AnalyticsPage() {
                 />
                 <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--muted)" }} />
                 <Bar dataKey="avg" name="Avg / day" radius={[4, 4, 0, 0]}>
-                  {dow.rows.map((r) => (
-                    <Cell key={r.day} fill={r.weekend ? "var(--ai)" : "var(--chart-1)"} />
+                  {weekdayRows.map((r) => (
+                    <Cell key={r.weekday} fill={r.weekday >= 5 ? "var(--ai)" : "var(--chart-1)"} />
                   ))}
                 </Bar>
               </BarChart>
@@ -332,7 +358,7 @@ export function AnalyticsPage() {
                       {m.count} txns · {m.category}
                     </span>
                   </span>
-                  <span className="text-sm font-semibold num">{formatINR(m.amount)}</span>
+                  <span className="text-sm font-semibold num">{formatINR(m.total)}</span>
                 </Link>
               </li>
             ))}
@@ -349,7 +375,6 @@ export function AnalyticsPage() {
                     {formatDate(x.date, "d MMM yyyy")}
                   </span>
                 </span>
-                {x.anomaly?.flagged && <Badge variant="ai">Unusual</Badge>}
                 <Amount value={x.amount} type="expense" className="text-sm" />
               </li>
             ))}
@@ -361,7 +386,7 @@ export function AnalyticsPage() {
               <Repeat className="size-4 text-ai" /> Recurring expenses
             </span>
           }
-          description={`${formatINR(recurring.reduce((s, r) => s + r.amount, 0))} per month in fixed commitments`}
+          description={`${formatINR(recurring.reduce((s, r) => s + r.monthlyCost, 0))} per month in fixed commitments`}
           bodyClassName="px-3"
         >
           <ul>
@@ -370,10 +395,10 @@ export function AnalyticsPage() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{r.merchant}</span>
                   <span className="text-[11px] text-muted-foreground">
-                    Monthly · {r.count} payments seen
+                    {r.cadence} · {r.occurrences} payments seen
                   </span>
                 </span>
-                <span className="text-sm font-semibold num">{formatINR(r.amount)}</span>
+                <span className="text-sm font-semibold num">{formatINR(r.monthlyCost)}</span>
               </li>
             ))}
           </ul>
@@ -382,7 +407,7 @@ export function AnalyticsPage() {
 
       <SectionCard
         title="Period-over-period comparison"
-        description={range.compareLabel}
+        description={overview.meta.period.label}
         bodyClassName="p-0 pt-3"
       >
         <div className="overflow-x-auto">
