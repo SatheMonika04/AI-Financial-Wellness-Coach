@@ -3,6 +3,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { TopBar } from "@/components/layout/TopBar";
+import { FinancialChatWidget } from "@/components/chat/FinancialChatWidget";
 
 export function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export function AppLayout({ children }: { children: ReactNode }) {
           </SidebarInset>
         </div>
       </SidebarProvider>
+      <FinancialChatWidget />
     </TooltipProvider>
   );
 }

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { BrainCircuit, ArrowUpRight } from "lucide-react";
+import { BrainCircuit } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 
@@ -27,11 +27,6 @@ export function PublicLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-5 sm:px-8">
           <PublicBrand />
           <nav aria-label="Main navigation" className="flex items-center gap-2 sm:gap-4">
-            <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link to="/login">
-                Explore the app <ArrowUpRight />
-              </Link>
-            </Button>
             <Button asChild variant="ghost">
               <Link to="/login">Log in</Link>
             </Button>

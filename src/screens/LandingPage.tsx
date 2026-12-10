@@ -110,11 +110,6 @@ export function LandingPage() {
             Your spending, budgets, and goals. Together in one place.
           </p>
         </div>
-        <Button asChild size="lg" variant="outline">
-          <Link to="/login">
-            Take a look inside <ArrowRight />
-          </Link>
-        </Button>
       </section>
     </>
   );

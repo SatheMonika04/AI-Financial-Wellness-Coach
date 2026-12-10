@@ -15,4 +15,4 @@ bcrypt
 email-validator
 httpx
 itsdangerous
-
+google-genai
