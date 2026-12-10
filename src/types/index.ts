@@ -11,9 +11,19 @@ export type ExpenseCategory =
   | "Utilities"
   | "Entertainment"
   | "Education"
+  | "Bills"
+  | "Food"
+  | "Fuel"
+  | "Insurance"
+  | "Investment"
+  | "Miscellaneous"
+  | "Personal Transfer"
+  | "Rent"
+  | "Subscription"
+  | "Travel"
   | "Other";
 
-export type Category = ExpenseCategory | "Income";
+export type Category = ExpenseCategory | "Income" | "Salary";
 export type BudgetCategory = ExpenseCategory | "Savings";
 
 export type TransactionType = "income" | "expense";

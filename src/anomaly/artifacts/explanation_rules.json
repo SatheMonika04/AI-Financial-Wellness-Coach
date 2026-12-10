@@ -1,10 +1,8 @@
 {
   "rules": [
-    "amount > 2x historical merchant median",
-    "amount > 2x historical category median",
-    "first transaction for merchant or category",
-    "night or evening transaction",
-    "fallback: combined amount, timing, and historical behavior"
+    "Only debit/expense transactions can be flagged.",
+    "Amount must exceed 2x the historical merchant median or category median.",
+    "The Isolation Forest score must also exceed the validation-calibrated threshold."
   ],
   "history_policy": "Rules use only history available before the evaluated transaction."
 }

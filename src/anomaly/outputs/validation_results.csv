@@ -67,9 +67,9 @@ TXN004129,2019-03-28,15:54:35,Credit Card Bill Payment,Net Banking Payment Credi
 TXN005543,2019-03-28,16:15:40,Municipal Water Department,Net Banking Municipal Water Department,12905.02,INR,Net Banking,Debit,Bills,Hyderabad,Telangana,India,28,13,3,0,0,1,0,2019-03-28 16:15:40,-0.04601340507712576,Normal Transaction
 TXN004130,2019-03-28,17:19:47,Adani Electricity,Net Banking Payment Adani Electricity,3897.25,INR,Net Banking,Debit,Bills,Lucknow,Uttar Pradesh,India,28,13,3,0,0,1,0,2019-03-28 17:19:47,-0.1045384224389217,Normal Transaction
 TXN004131,2019-03-28,20:53:36,Barbeque Nation,Debit Card Barbeque Nation,169.0,INR,Debit Card,Debit,Food,Ahmedabad,Gujarat,India,28,13,3,0,0,1,0,2019-03-28 20:53:36,-0.0954466339885528,Normal Transaction
-TXN001424,2019-03-29,01:22:27,Employer Salary Credit,NEFT Salary Credit,44479.59,INR,NEFT,Credit,Salary,Surat,Gujarat,India,29,13,3,0,0,1,0,2019-03-29 01:22:27,0.03945590966176027,Unusual Transaction
+TXN001424,2019-03-29,01:22:27,Employer Salary Credit,NEFT Salary Credit,44479.59,INR,NEFT,Credit,Salary,Surat,Gujarat,India,29,13,3,0,0,1,0,2019-03-29 01:22:27,0.03945590966176027,Normal Transaction
 TXN005825,2019-03-29,04:19:00,Home Depot India,UPI/DR/378965689/Home Depot India,1170.69,INR,UPI,Debit,Miscellaneous,Pune,Maharashtra,India,29,13,3,0,0,1,0,2019-03-29 04:19:00,-0.019584994543062395,Normal Transaction
-TXN006729,2019-03-29,05:05:09,EMI Personal Loan,Auto Debit EMI Personal Loan,8642.19,INR,Auto Debit,Debit,Bills,Nagpur,Maharashtra,India,29,13,3,0,0,1,0,2019-03-29 05:05:09,0.03212983858136764,Unusual Transaction
+TXN006729,2019-03-29,05:05:09,EMI Personal Loan,Auto Debit EMI Personal Loan,8642.19,INR,Auto Debit,Debit,Bills,Nagpur,Maharashtra,India,29,13,3,0,0,1,0,2019-03-29 05:05:09,0.03212983858136764,Normal Transaction
 TXN005143,2019-03-29,06:17:35,Nature's Basket,POS Purchase Nature's Basket,2850.43,INR,Debit Card,Debit,Groceries,Kolkata,West Bengal,India,29,13,3,0,0,1,0,2019-03-29 06:17:35,-0.06450780062660727,Normal Transaction
 TXN001425,2019-03-29,06:22:31,Airtel,Auto Debit Airtel,190.83,INR,Auto Debit,Debit,Bills,Lucknow,Uttar Pradesh,India,29,13,3,0,0,1,0,2019-03-29 06:22:31,-0.013392686980846946,Normal Transaction
 TXN001426,2019-03-29,07:07:32,Credit Card Bill Payment,Auto Debit Credit Card Bill Payment,2659.6,INR,Auto Debit,Debit,Bills,Kochi,Kerala,India,29,13,3,0,0,1,0,2019-03-29 07:07:32,-0.06720203103153172,Normal Transaction
@@ -79,7 +79,7 @@ TXN005034,2019-03-29,14:55:46,BEST,Auto Debit BEST,12692.45,INR,Auto Debit,Debit
 TXN004134,2019-03-29,15:10:46,Jio Fiber,Auto Debit Jio Fiber,977.34,INR,Auto Debit,Debit,Bills,Chennai,Tamil Nadu,India,29,13,3,0,0,1,0,2019-03-29 15:10:46,-0.0756987444661324,Normal Transaction
 TXN004135,2019-03-29,15:34:48,Swiggy,UPI/Paytm/Swiggy,168.79,INR,UPI,Debit,Food,Delhi,Delhi,India,29,13,3,0,0,1,0,2019-03-29 15:34:48,-0.07805622579132632,Normal Transaction
 TXN004136,2019-03-29,19:09:29,Local Barbershop,Debit Card Local Barbershop,4937.58,INR,Debit Card,Debit,Miscellaneous,Kochi,Kerala,India,29,13,3,0,0,1,0,2019-03-29 19:09:29,-0.008353054339997112,Normal Transaction
-TXN006853,2019-03-29,21:45:22,Pet Shop,UPI/Paytm/Pet Shop,100.46,INR,UPI,Debit,Other,Pune,Maharashtra,India,29,13,3,0,0,1,0,2019-03-29 21:45:22,0.04860249606551292,Unusual Transaction
+TXN006853,2019-03-29,21:45:22,Pet Shop,UPI/Paytm/Pet Shop,100.46,INR,UPI,Debit,Other,Pune,Maharashtra,India,29,13,3,0,0,1,0,2019-03-29 21:45:22,0.04860249606551292,Normal Transaction
 TXN006572,2019-03-29,22:01:25,Amazon India,Refund Amazon India,1995.46,INR,Net Banking,Credit,Shopping,Kolkata,West Bengal,India,29,13,3,0,0,1,0,2019-03-29 22:01:25,-0.062009438226023006,Normal Transaction
 TXN006501,2019-03-30,04:35:46,Flipkart,Cashback Flipkart,497.26,INR,UPI,Credit,Shopping,Nagpur,Maharashtra,India,30,13,3,1,0,1,0,2019-03-30 04:35:46,0.014406887198989193,Normal Transaction
 TXN004137,2019-03-30,06:22:21,BookMyShow,POS Purchase BookMyShow,520.83,INR,Credit Card,Debit,Entertainment,Hyderabad,Telangana,India,30,13,3,1,0,1,0,2019-03-30 06:22:21,-0.019971805700873757,Normal Transaction
@@ -138,7 +138,7 @@ TXN004156,2019-04-03,09:32:41,Jio,UPI/Jio,965.61,INR,UPI,Debit,Bills,Pune,Mahara
 TXN001440,2019-04-03,09:49:04,Airtel,UPI Collect Airtel,1335.95,INR,UPI,Debit,Bills,Mumbai,Maharashtra,India,3,14,4,0,0,0,0,2019-04-03 09:49:04,-0.13288136224712804,Normal Transaction
 TXN006017,2019-04-03,12:50:44,KFC,UPI/KFC,2946.86,INR,UPI,Debit,Food,Bengaluru,Karnataka,India,3,14,4,0,0,0,0,2019-04-03 12:50:44,-0.0866835419085491,Normal Transaction
 TXN004157,2019-04-03,13:49:17,Municipal Water Department,Net Banking Payment Municipal Water Department,1809.71,INR,Net Banking,Debit,Bills,Lucknow,Uttar Pradesh,India,3,14,4,0,0,0,0,2019-04-03 13:49:17,-0.11924652647004713,Normal Transaction
-TXN005465,2019-04-03,13:55:52,Employer Salary Credit,NEFT Salary Credit,222120.88,INR,NEFT,Credit,Salary,Jaipur,Rajasthan,India,3,14,4,0,0,0,0,2019-04-03 13:55:52,0.042943666006892034,Unusual Transaction
+TXN005465,2019-04-03,13:55:52,Employer Salary Credit,NEFT Salary Credit,222120.88,INR,NEFT,Credit,Salary,Jaipur,Rajasthan,India,3,14,4,0,0,0,0,2019-04-03 13:55:52,0.042943666006892034,Normal Transaction
 TXN004158,2019-04-03,14:25:43,Ajio,UPI Payment Ajio,288.0,INR,UPI,Debit,Shopping,Mumbai,Maharashtra,India,3,14,4,0,0,0,0,2019-04-03 14:25:43,-0.13841124013207606,Normal Transaction
 TXN004159,2019-04-03,14:36:40,BSNL,Auto Debit BSNL,4443.37,INR,Auto Debit,Debit,Bills,Hyderabad,Telangana,India,3,14,4,0,0,0,0,2019-04-03 14:36:40,-0.12804839483013813,Normal Transaction
 TXN004160,2019-04-03,15:51:54,EatClub,UPI/Paytm/EatClub,116.0,INR,UPI,Debit,Food,Bengaluru,Karnataka,India,3,14,4,0,0,0,0,2019-04-03 15:51:54,-0.10604396786723241,Normal Transaction
@@ -269,7 +269,7 @@ TXN004219,2019-04-15,10:14:35,Mobile Repair,Cash Withdrawal ATM,2237.96,INR,Cash
 TXN001473,2019-04-15,10:26:11,Amazon India,POS Purchase Amazon India,1164.25,INR,Debit Card,Debit,Shopping,Kochi,Kerala,India,15,16,4,0,0,0,0,2019-04-15 10:26:11,-0.1582521656267119,Normal Transaction
 TXN001474,2019-04-15,13:02:44,Swiggy,UPI Payment Swiggy,691.86,INR,UPI,Debit,Food,Bengaluru,Karnataka,India,15,16,4,0,0,0,0,2019-04-15 13:02:44,-0.1357966201915215,Normal Transaction
 TXN005525,2019-04-15,18:06:32,Indane Gas,UPI/Indane Gas,843.19,INR,UPI,Debit,Bills,Ahmedabad,Gujarat,India,15,16,4,0,0,0,0,2019-04-15 18:06:32,-0.07806891586884235,Normal Transaction
-TXN004220,2019-04-16,00:46:44,Tata 1mg,Debit Card Tata 1mg,60.0,INR,Debit Card,Debit,Miscellaneous,Jaipur,Rajasthan,India,16,16,4,0,0,0,0,2019-04-16 00:46:44,0.060632744845109054,Unusual Transaction
+TXN004220,2019-04-16,00:46:44,Tata 1mg,Debit Card Tata 1mg,60.0,INR,Debit Card,Debit,Miscellaneous,Jaipur,Rajasthan,India,16,16,4,0,0,0,0,2019-04-16 00:46:44,0.060632744845109054,Normal Transaction
 TXN004221,2019-04-16,02:50:49,BigBasket,UPI/DR/476365632/BigBasket,1680.8,INR,UPI,Debit,Groceries,Ahmedabad,Gujarat,India,16,16,4,0,0,0,0,2019-04-16 02:50:49,-0.05501366951679604,Normal Transaction
 TXN005480,2019-04-16,05:28:29,Meesho,POS Purchase Meesho,5346.54,INR,Credit Card,Debit,Shopping,Delhi,Delhi,India,16,16,4,0,0,0,0,2019-04-16 05:28:29,-0.04685032023157437,Normal Transaction
 TXN001475,2019-04-16,06:17:56,Credit Card Bill Payment,Auto Debit Credit Card Bill Payment,4788.63,INR,Auto Debit,Debit,Bills,Lucknow,Uttar Pradesh,India,16,16,4,0,0,0,0,2019-04-16 06:17:56,-0.08259882079788106,Normal Transaction
@@ -422,7 +422,7 @@ TXN004296,2019-04-27,22:11:55,Reliance Fresh,UPI/DR/411994135/Reliance Fresh,300
 TXN005445,2019-04-28,01:51:45,Adani Electricity,Auto Debit Adani Electricity,6106.02,INR,Auto Debit,Debit,Bills,Ahmedabad,Gujarat,India,28,17,4,1,0,1,0,2019-04-28 01:51:45,0.03032986552093031,Normal Transaction
 TXN006284,2019-04-28,07:12:18,Street Food Vendor,UPI/DR/728381921/Street Food Vendor,271.89,INR,UPI,Debit,Other,Mumbai,Maharashtra,India,28,17,4,1,0,1,0,2019-04-28 07:12:18,0.0033091138877973103,Normal Transaction
 TXN001516,2019-04-28,09:11:13,Tata Play,Auto Debit Tata Play,285.83,INR,Auto Debit,Debit,Subscription,Nagpur,Maharashtra,India,28,17,4,1,0,1,0,2019-04-28 09:11:13,-0.04633453357699602,Normal Transaction
-TXN001517,2019-04-28,09:36:37,House Rent Payment,NEFT Rent Payment,8103.93,INR,NEFT,Debit,Rent,Bengaluru,Karnataka,India,28,17,4,1,0,1,0,2019-04-28 09:36:37,0.06164480596195798,Unusual Transaction
+TXN001517,2019-04-28,09:36:37,House Rent Payment,NEFT Rent Payment,8103.93,INR,NEFT,Debit,Rent,Bengaluru,Karnataka,India,28,17,4,1,0,1,0,2019-04-28 09:36:37,0.06164480596195798,Normal Transaction
 TXN001518,2019-04-28,09:36:52,BPCL,UPI Payment BPCL,3628.34,INR,UPI,Debit,Fuel,Noida,Uttar Pradesh,India,28,17,4,1,0,1,0,2019-04-28 09:36:52,-0.06941560097816851,Normal Transaction
 TXN001519,2019-04-28,09:46:54,DMart,POS Purchase DMart,570.13,INR,Credit Card,Debit,Groceries,Pune,Maharashtra,India,28,17,4,1,0,1,0,2019-04-28 09:46:54,-0.07029638580823144,Normal Transaction
 TXN005180,2019-04-28,10:58:39,Amazon Prime,UPI/Paytm/Amazon Prime,863.68,INR,UPI,Debit,Entertainment,Mumbai,Maharashtra,India,28,17,4,1,0,1,0,2019-04-28 10:58:39,-0.03191898316741115,Normal Transaction
@@ -444,7 +444,7 @@ TXN004302,2019-04-29,14:52:27,HPCL,Debit Card HPCL,2740.09,INR,Debit Card,Debit,
 TXN005674,2019-04-29,16:08:31,Jio Fiber,Net Banking Jio Fiber,13761.12,INR,Net Banking,Debit,Bills,Lucknow,Uttar Pradesh,India,29,18,4,0,0,1,0,2019-04-29 16:08:31,-0.057739934006909854,Normal Transaction
 TXN004303,2019-04-29,16:39:05,Spotify,Auto Debit Spotify Subscription,850.0,INR,Auto Debit,Debit,Subscription,Surat,Gujarat,India,29,18,4,0,0,1,0,2019-04-29 16:39:05,0.006739638351038746,Normal Transaction
 TXN006295,2019-04-29,19:13:18,Fruit Vendor,UPI/Fruit Vendor,1617.49,INR,UPI,Debit,Other,Nagpur,Maharashtra,India,29,18,4,0,0,1,0,2019-04-29 19:13:18,-0.04007700752722282,Normal Transaction
-TXN006002,2019-04-30,05:29:32,EMI Home Loan,UPI/Paytm/EMI Home Loan,14957.84,INR,UPI,Debit,Bills,Pune,Maharashtra,India,30,18,4,0,1,1,0,2019-04-30 05:29:32,0.032074594453941785,Unusual Transaction
+TXN006002,2019-04-30,05:29:32,EMI Home Loan,UPI/Paytm/EMI Home Loan,14957.84,INR,UPI,Debit,Bills,Pune,Maharashtra,India,30,18,4,0,1,1,0,2019-04-30 05:29:32,0.032074594453941785,Normal Transaction
 TXN005099,2019-04-30,06:29:44,Dish TV,UPI/Paytm/Dish TV,695.69,INR,UPI,Debit,Subscription,Bengaluru,Karnataka,India,30,18,4,0,1,1,0,2019-04-30 06:29:44,-0.03642582233409958,Normal Transaction
 TXN001527,2019-04-30,06:33:09,Municipal Water Department,Auto Debit Municipal Water Department,213.7,INR,Auto Debit,Debit,Bills,Noida,Uttar Pradesh,India,30,18,4,0,1,1,0,2019-04-30 06:33:09,-0.03370614151900464,Normal Transaction
 TXN004304,2019-04-30,06:39:51,Flipkart,Debit Card Flipkart,426.74,INR,Debit Card,Debit,Shopping,Mumbai,Maharashtra,India,30,18,4,0,1,1,0,2019-04-30 06:39:51,-0.09319161228091699,Normal Transaction
@@ -499,7 +499,7 @@ TXN001537,2019-05-04,09:28:10,BEST,Electricity Bill BEST,5216.66,INR,Auto Debit,
 TXN004327,2019-05-04,11:20:27,Jio Fiber,Net Banking Payment Jio Fiber,12768.3,INR,Net Banking,Debit,Bills,Lucknow,Uttar Pradesh,India,4,18,5,1,0,0,0,2019-05-04 11:20:27,-0.0689102959633679,Normal Transaction
 TXN006594,2019-05-04,18:32:45,Third Wave Coffee,UPI/DR/110197828/Third Wave Coffee,526.53,INR,UPI,Debit,Food,Jaipur,Rajasthan,India,4,18,5,1,0,0,0,2019-05-04 18:32:45,-0.08293495752344748,Normal Transaction
 TXN005089,2019-05-04,20:24:54,Third Wave Coffee,UPI/DR/420632895/Third Wave Coffee,2808.16,INR,UPI,Debit,Food,Delhi,Delhi,India,4,18,5,1,0,0,0,2019-05-04 20:24:54,-0.03530831311830063,Normal Transaction
-TXN006332,2019-05-04,21:10:09,Employer Salary Credit,NEFT Salary Credit,202071.67,INR,IMPS,Credit,Salary,Bengaluru,Karnataka,India,4,18,5,1,0,0,0,2019-05-04 21:10:09,0.06106997889190813,Unusual Transaction
+TXN006332,2019-05-04,21:10:09,Employer Salary Credit,NEFT Salary Credit,202071.67,INR,IMPS,Credit,Salary,Bengaluru,Karnataka,India,4,18,5,1,0,0,0,2019-05-04 21:10:09,0.06106997889190813,Normal Transaction
 TXN001538,2019-05-05,07:46:49,Dish TV,UPI/DR/571590243417/Dish TV,779.14,INR,UPI,Debit,Subscription,Bengaluru,Karnataka,India,5,18,5,1,0,0,0,2019-05-05 07:46:49,-0.062234650797787894,Normal Transaction
 TXN004328,2019-05-05,16:19:10,Credit Card Bill Payment,Net Banking Payment Credit Card Bill Payment,2043.99,INR,Net Banking,Debit,Bills,Pune,Maharashtra,India,5,18,5,1,0,0,0,2019-05-05 16:19:10,-0.07907940553118836,Normal Transaction
 TXN004329,2019-05-05,18:12:26,Municipal Water Department,Auto Debit Municipal Water Department,3317.0,INR,Auto Debit,Debit,Bills,Hyderabad,Telangana,India,5,18,5,1,0,0,0,2019-05-05 18:12:26,-0.048319581732606365,Normal Transaction
@@ -521,7 +521,7 @@ TXN001547,2019-05-07,13:39:01,Amazon India,POS Purchase Amazon India,23543.32,IN
 TXN004333,2019-05-07,14:09:42,Credit Card Bill Payment,Auto Debit Credit Card Bill Payment,5975.77,INR,Auto Debit,Debit,Bills,Chennai,Tamil Nadu,India,7,19,5,0,0,0,0,2019-05-07 14:09:42,-0.08807585615522379,Normal Transaction
 TXN004334,2019-05-07,15:45:19,Credit Card Bill Payment,Auto Debit Credit Card Bill Payment,517.04,INR,Auto Debit,Debit,Bills,Ahmedabad,Gujarat,India,7,19,5,0,0,0,0,2019-05-07 15:45:19,-0.07262412750533226,Normal Transaction
 TXN006257,2019-05-07,18:00:21,Local Wine & Beer Shop,UPI/DR/738021964/Local Wine & Beer Shop,783.87,INR,UPI,Debit,Food,Surat,Gujarat,India,7,19,5,0,0,0,0,2019-05-07 18:00:21,-0.09328815932964518,Normal Transaction
-TXN005039,2019-05-08,05:24:00,Street Food Vendor,UPI/DR/162959284/Street Food Vendor,59.25,INR,UPI,Debit,Other,Bengaluru,Karnataka,India,8,19,5,0,0,0,0,2019-05-08 05:24:00,0.04933269043341737,Unusual Transaction
+TXN005039,2019-05-08,05:24:00,Street Food Vendor,UPI/DR/162959284/Street Food Vendor,59.25,INR,UPI,Debit,Other,Bengaluru,Karnataka,India,8,19,5,0,0,0,0,2019-05-08 05:24:00,0.04933269043341737,Normal Transaction
 TXN004335,2019-05-08,06:39:02,Credit Card Bill Payment,Net Banking Payment Credit Card Bill Payment,367.43,INR,Net Banking,Debit,Bills,Mumbai,Maharashtra,India,8,19,5,0,0,0,0,2019-05-08 06:39:02,-0.0645696332414008,Normal Transaction
 TXN004336,2019-05-08,08:10:31,Myntra,Debit Card Myntra,288.0,INR,Debit Card,Debit,Shopping,Indore,Madhya Pradesh,India,8,19,5,0,0,0,0,2019-05-08 08:10:31,-0.13141945541468164,Normal Transaction
 TXN004337,2019-05-08,11:15:41,Local Store,UPI/Local Store,1570.22,INR,UPI,Debit,Other,Nagpur,Maharashtra,India,8,19,5,0,0,0,0,2019-05-08 11:15:41,-0.14737776249567613,Normal Transaction
@@ -562,7 +562,7 @@ TXN001560,2019-05-11,12:01:53,Myntra,POS Purchase Myntra,673.02,INR,Credit Card,
 TXN004353,2019-05-11,12:35:48,BEST,Auto Debit BEST,1252.05,INR,Auto Debit,Debit,Bills,Noida,Uttar Pradesh,India,11,19,5,1,0,0,0,2019-05-11 12:35:48,-0.09863936256296213,Normal Transaction
 TXN001561,2019-05-11,13:58:11,Amazon India,UPI Payment Amazon India,288.14,INR,UPI,Debit,Shopping,Mumbai,Maharashtra,India,11,19,5,1,0,0,0,2019-05-11 13:58:11,-0.11096374880961601,Normal Transaction
 TXN006877,2019-05-11,15:38:42,BEST,Auto Debit BEST,7601.07,INR,Auto Debit,Debit,Bills,Surat,Gujarat,India,11,19,5,1,0,0,0,2019-05-11 15:38:42,-0.07540886765066435,Normal Transaction
-TXN006018,2019-05-12,01:21:05,Bakery,UPI/Paytm/Bakery,87.38,INR,UPI,Debit,Other,Lucknow,Uttar Pradesh,India,12,19,5,1,0,0,0,2019-05-12 01:21:05,0.04193164729085486,Unusual Transaction
+TXN006018,2019-05-12,01:21:05,Bakery,UPI/Paytm/Bakery,87.38,INR,UPI,Debit,Other,Lucknow,Uttar Pradesh,India,12,19,5,1,0,0,0,2019-05-12 01:21:05,0.04193164729085486,Normal Transaction
 TXN004354,2019-05-12,08:43:22,Indian Oil,Debit Card Indian Oil,3695.52,INR,Debit Card,Debit,Fuel,Lucknow,Uttar Pradesh,India,12,19,5,1,0,0,0,2019-05-12 08:43:22,-0.10858551903179153,Normal Transaction
 TXN004355,2019-05-12,12:59:08,PharmEasy,Debit Card PharmEasy,2026.71,INR,Debit Card,Debit,Miscellaneous,Jaipur,Rajasthan,India,12,19,5,1,0,0,0,2019-05-12 12:59:08,-0.1183570954108164,Normal Transaction
 TXN001562,2019-05-12,17:59:52,Flipkart,POS Purchase Flipkart,23730.95,INR,Credit Card,Debit,Shopping,Bengaluru,Karnataka,India,12,19,5,1,0,0,0,2019-05-12 17:59:52,0.028671094478701753,Normal Transaction
@@ -738,7 +738,7 @@ TXN001613,2019-05-30,15:18:27,Home Depot India,UPI/Paytm/Home Depot India,539.62
 TXN006643,2019-05-30,16:50:01,Income Tax Payment,Net Banking Income Tax Payment,28453.93,INR,Net Banking,Debit,Bills,Delhi,Delhi,India,30,22,5,0,0,1,0,2019-05-30 16:50:01,0.013413153866614125,Normal Transaction
 TXN004423,2019-05-30,17:27:07,Cafe Coffee Day,UPI/Paytm/Cafe Coffee Day,116.0,INR,UPI,Debit,Food,Chennai,Tamil Nadu,India,30,22,5,0,0,1,0,2019-05-30 17:27:07,-0.04622173956422049,Normal Transaction
 TXN004424,2019-05-30,22:40:45,Zepto,UPI/DR/795389979/Zepto,943.63,INR,UPI,Debit,Groceries,Mumbai,Maharashtra,India,30,22,5,0,0,1,0,2019-05-30 22:40:45,-0.046202928513904284,Normal Transaction
-TXN004425,2019-05-31,04:53:48,Flower Shop,UPI/Flower Shop,72.83,INR,UPI,Debit,Other,Indore,Madhya Pradesh,India,31,22,5,0,1,1,0,2019-05-31 04:53:48,0.04587895800189856,Unusual Transaction
+TXN004425,2019-05-31,04:53:48,Flower Shop,UPI/Flower Shop,72.83,INR,UPI,Debit,Other,Indore,Madhya Pradesh,India,31,22,5,0,1,1,0,2019-05-31 04:53:48,0.04587895800189856,Normal Transaction
 TXN004426,2019-05-31,07:45:51,Rapido,UPI/Rapido,60.0,INR,UPI,Debit,Miscellaneous,Nagpur,Maharashtra,India,31,22,5,0,1,1,0,2019-05-31 07:45:51,0.002685917616678024,Normal Transaction
 TXN004427,2019-05-31,08:27:12,Burger King,UPI/Paytm/Burger King,293.47,INR,UPI,Debit,Food,Mumbai,Maharashtra,India,31,22,5,0,1,1,0,2019-05-31 08:27:12,-0.07222585077610305,Normal Transaction
 TXN004428,2019-05-31,08:58:00,Cafe Coffee Day,UPI/Paytm/Cafe Coffee Day,959.68,INR,UPI,Debit,Food,Surat,Gujarat,India,31,22,5,0,1,1,0,2019-05-31 08:58:00,-0.06572327707162873,Normal Transaction
@@ -795,7 +795,7 @@ TXN001631,2019-06-04,13:43:12,Starbucks India,UPI Payment Starbucks India,148.97
 TXN005072,2019-06-04,14:44:18,Faasos,UPI/DR/450236225/Faasos,222.01,INR,UPI,Debit,Food,Indore,Madhya Pradesh,India,4,23,6,0,0,0,0,2019-06-04 14:44:18,-0.12819249713448116,Normal Transaction
 TXN005731,2019-06-04,18:37:25,BEST,Net Banking BEST,6005.62,INR,Net Banking,Debit,Bills,Bengaluru,Karnataka,India,4,23,6,0,0,0,0,2019-06-04 18:37:25,-0.0704185181265527,Normal Transaction
 TXN004451,2019-06-04,18:44:33,Flipkart,Debit Card Flipkart,1941.68,INR,Debit Card,Debit,Shopping,Chennai,Tamil Nadu,India,4,23,6,0,0,0,0,2019-06-04 18:44:33,-0.10675491611759308,Normal Transaction
-TXN005372,2019-06-04,21:14:15,Employer Salary Credit,NEFT Salary Credit,203265.19,INR,IMPS,Credit,Salary,Chennai,Tamil Nadu,India,4,23,6,0,0,0,0,2019-06-04 21:14:15,0.05080319935213229,Unusual Transaction
+TXN005372,2019-06-04,21:14:15,Employer Salary Credit,NEFT Salary Credit,203265.19,INR,IMPS,Credit,Salary,Chennai,Tamil Nadu,India,4,23,6,0,0,0,0,2019-06-04 21:14:15,0.05080319935213229,Normal Transaction
 TXN005044,2019-06-05,02:38:04,Tailor,UPI/Tailor,1601.14,INR,UPI,Debit,Other,Ahmedabad,Gujarat,India,5,23,6,0,0,0,0,2019-06-05 02:38:04,-0.06915006082595482,Normal Transaction
 TXN005983,2019-06-05,03:20:35,Flower Shop,UPI/Paytm/Flower Shop,182.11,INR,UPI,Debit,Other,Noida,Uttar Pradesh,India,5,23,6,0,0,0,0,2019-06-05 03:20:35,-0.03676488539792233,Normal Transaction
 TXN001632,2019-06-05,06:15:35,Municipal Water Department,Auto Debit Municipal Water Department,216.12,INR,Auto Debit,Debit,Bills,Lucknow,Uttar Pradesh,India,5,23,6,0,0,0,0,2019-06-05 06:15:35,-0.0740663705680919,Normal Transaction
@@ -1039,13 +1039,13 @@ TXN005675,2019-06-28,16:59:27,Swiggy,POS Purchase Swiggy,1595.59,INR,Debit Card,
 TXN006324,2019-06-28,20:07:28,BSNL,Auto Debit BSNL,12193.0,INR,Auto Debit,Debit,Bills,Kochi,Kerala,India,28,26,6,0,0,1,0,2019-06-28 20:07:28,-0.01801831287725386,Normal Transaction
 TXN005113,2019-06-28,23:35:21,BSNL,Auto Debit BSNL,15355.26,INR,Auto Debit,Debit,Bills,Jaipur,Rajasthan,India,28,26,6,0,0,1,0,2019-06-28 23:35:21,-0.007095818198214365,Normal Transaction
 TXN005228,2019-06-28,23:52:41,Misc Vendor,UPI/DR/476990466/Misc Vendor,1466.75,INR,UPI,Debit,Other,Lucknow,Uttar Pradesh,India,28,26,6,0,0,1,0,2019-06-28 23:52:41,-0.0506016360870602,Normal Transaction
-TXN005400,2019-06-29,00:33:46,Zepto,UPI/Zepto,3078.99,INR,UPI,Debit,Groceries,Pune,Maharashtra,India,29,26,6,1,0,1,0,2019-06-29 00:33:46,0.04019677351109352,Unusual Transaction
+TXN005400,2019-06-29,00:33:46,Zepto,UPI/Zepto,3078.99,INR,UPI,Debit,Groceries,Pune,Maharashtra,India,29,26,6,1,0,1,0,2019-06-29 00:33:46,0.04019677351109352,Normal Transaction
 TXN005899,2019-06-29,06:32:29,Amazon India,POS Purchase Amazon India,2357.39,INR,Credit Card,Debit,Shopping,Hyderabad,Telangana,India,29,26,6,1,0,1,0,2019-06-29 06:32:29,-0.060828095201187704,Normal Transaction
 TXN006102,2019-06-29,09:28:39,Ajio,UPI/Paytm/Ajio,2166.53,INR,UPI,Debit,Shopping,Surat,Gujarat,India,29,26,6,1,0,1,0,2019-06-29 09:28:39,-0.07969325154566881,Normal Transaction
 TXN006646,2019-06-29,12:25:38,BEST,Net Banking BEST,10980.18,INR,Net Banking,Debit,Bills,Kolkata,West Bengal,India,29,26,6,1,0,1,0,2019-06-29 12:25:38,-0.03947050872518931,Normal Transaction
 TXN004559,2019-06-29,16:31:15,Ace Hardware India,UPI/Ace Hardware India,60.0,INR,UPI,Debit,Miscellaneous,Surat,Gujarat,India,29,26,6,1,0,1,0,2019-06-29 16:31:15,-0.004342499472719252,Normal Transaction
 TXN006196,2019-06-29,17:11:56,HP Gas,Net Banking HP Gas,8818.81,INR,Net Banking,Debit,Bills,Mumbai,Maharashtra,India,29,26,6,1,0,1,0,2019-06-29 17:11:56,-0.04512176145555569,Normal Transaction
-TXN004560,2019-06-29,18:04:12,Employer Salary Credit,NEFT Salary Credit,35672.4,INR,NEFT,Credit,Salary,Kolkata,West Bengal,India,29,26,6,1,0,1,0,2019-06-29 18:04:12,0.07506766146325727,Unusual Transaction
-TXN005755,2019-06-29,19:06:11,Credit Card Bill Payment,NEFT Credit Card Bill Payment,9030.83,INR,NEFT,Debit,Bills,Ahmedabad,Gujarat,India,29,26,6,1,0,1,0,2019-06-29 19:06:11,0.03395741238146377,Unusual Transaction
+TXN004560,2019-06-29,18:04:12,Employer Salary Credit,NEFT Salary Credit,35672.4,INR,NEFT,Credit,Salary,Kolkata,West Bengal,India,29,26,6,1,0,1,0,2019-06-29 18:04:12,0.07506766146325727,Normal Transaction
+TXN005755,2019-06-29,19:06:11,Credit Card Bill Payment,NEFT Credit Card Bill Payment,9030.83,INR,NEFT,Debit,Bills,Ahmedabad,Gujarat,India,29,26,6,1,0,1,0,2019-06-29 19:06:11,0.03395741238146377,Normal Transaction
 TXN004561,2019-06-29,19:12:20,Reliance Fresh,Debit Card Reliance Fresh,398.64,INR,Debit Card,Debit,Groceries,Chennai,Tamil Nadu,India,29,26,6,1,0,1,0,2019-06-29 19:12:20,-0.017570392732150886,Normal Transaction
 TXN006025,2019-06-29,20:54:17,Zepto,UPI/DR/755503884/Zepto,1649.55,INR,UPI,Debit,Groceries,Pune,Maharashtra,India,29,26,6,1,0,1,0,2019-06-29 20:54:17,-0.009848163887525851,Normal Transaction

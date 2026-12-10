@@ -21,13 +21,10 @@ router = APIRouter(prefix="/api/ml", tags=["machine learning"])
 MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "expense_classifier_pipeline_v6.pkl"
 FORECAST_MODEL_PATH = Path(__file__).resolve().parents[1] / "models" / "spending_forecaster.pkl"
 FORECAST_METADATA_PATH = Path(__file__).resolve().parents[1] / "models" / "model_metadata.pkl"
-CATEGORIES = {
-    "Bills": "Utilities", "Entertainment": "Entertainment", "Food": "Dining",
-    "Fuel": "Transportation", "Groceries": "Groceries", "Healthcare": "Healthcare",
-    "Insurance": "Other", "Miscellaneous": "Other", "Other": "Other",
-    "Personal Transfer": "Other", "Rent": "Housing", "Salary": "Income",
-    "Shopping": "Shopping", "Subscription": "Entertainment", "Transport": "Transportation",
-    "Travel": "Other", "Investment": "Other",
+MODEL_CATEGORIES = {
+    "Bills", "Education", "Entertainment", "Food", "Fuel", "Groceries",
+    "Healthcare", "Insurance", "Investment", "Miscellaneous", "Other",
+    "Personal Transfer", "Rent", "Salary", "Shopping", "Subscription", "Travel",
 }
 REVIEW_LABELS = {"Insurance", "Miscellaneous", "Personal Transfer", "Travel", "Investment"}
 ANOMALY_ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "anomaly" / "artifacts"
@@ -193,9 +190,9 @@ def categorize(
         confidence = float(row.get("category_confidence", 0.0))
         predictions.append(
             CategoryPrediction(
-                predictedCategory=CATEGORIES.get(label, "Other"),
+                predictedCategory=label,
                 confidence=confidence,
-                needsReview=confidence < 0.6 or label in REVIEW_LABELS or label not in CATEGORIES,
+                needsReview=confidence < 0.6 or label in REVIEW_LABELS or label not in MODEL_CATEGORIES,
             )
         )
     return predictions
@@ -230,6 +227,7 @@ def detect_anomalies(
                 "description": row.description,
                 "amount": float(row.amount),
                 "category": row.category,
+                "transaction_type": row.transaction_type,
                 "payment_method": row.payment_method or "Unknown",
             }
             for row in transactions

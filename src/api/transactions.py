@@ -28,7 +28,9 @@ MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_IMPORT_ROWS = 5000
 ALLOWED_CATEGORIES = {
     "Housing", "Groceries", "Transportation", "Dining", "Shopping", "Healthcare",
-    "Utilities", "Entertainment", "Education", "Other", "Income",
+    "Utilities", "Entertainment", "Education", "Other", "Income", "Salary",
+    "Bills", "Food", "Fuel", "Insurance", "Investment", "Miscellaneous",
+    "Personal Transfer", "Rent", "Subscription", "Travel",
 }
 
 

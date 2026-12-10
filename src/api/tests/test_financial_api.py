@@ -1,5 +1,6 @@
 from datetime import date, datetime, timedelta
 
+import pandas as pd
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -224,10 +225,41 @@ def test_categorization_model_inference_and_missing_artifact(monkeypatch, tmp_pa
     assert response.status_code == 200
     prediction = response.json()[0]
     assert prediction["predictedCategory"] in {
-        "Housing", "Groceries", "Transportation", "Dining", "Shopping", "Healthcare",
-        "Utilities", "Entertainment", "Education", "Other", "Income",
+        "Bills", "Education", "Entertainment", "Food", "Fuel", "Groceries",
+        "Healthcare", "Insurance", "Investment", "Miscellaneous", "Other",
+        "Personal Transfer", "Rent", "Salary", "Shopping", "Subscription", "Travel",
     }
     assert 0 <= prediction["confidence"] <= 1
+
+    model_categories = [
+        "Bills", "Education", "Entertainment", "Food", "Fuel", "Groceries",
+        "Healthcare", "Insurance", "Investment", "Miscellaneous", "Other",
+        "Personal Transfer", "Rent", "Salary", "Shopping", "Subscription", "Travel",
+    ]
+    monkeypatch.setattr(
+        ml_api,
+        "categorize_dataframe",
+        lambda data, model_path: pd.DataFrame({
+            "predicted_category": model_categories,
+            "category_confidence": [0.97] * len(model_categories),
+        }),
+    )
+    all_categories = client.post(
+        "/api/ml/categorize",
+        json={
+            "items": [
+                {
+                    "description": category,
+                    "amount": 35,
+                    "type": "income" if category == "Salary" else "expense",
+                }
+                for category in model_categories
+            ]
+        },
+        headers=origin,
+    )
+    assert all_categories.status_code == 200
+    assert [item["predictedCategory"] for item in all_categories.json()] == model_categories
 
     monkeypatch.setattr(ml_api, "MODEL_PATH", tmp_path / "missing-model.pkl")
     unavailable = client.post(

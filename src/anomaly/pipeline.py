@@ -37,6 +37,7 @@ REQUIRED_COLUMNS = [
     "merchant",
     "amount",
     "category",
+    "transaction_type",
 ]
 
 
@@ -185,17 +186,19 @@ def _explain(row: pd.Series) -> str:
         factors.append("the amount is significantly higher than this merchant's historical median")
     if row["amount"] > row["category_median_hist"] * 2:
         factors.append("the amount is significantly higher than this category's historical median")
-    if row["merchant_count_hist"] == 0:
-        factors.append("this is a first transaction for the merchant")
-    if row["category_count_hist"] == 0:
-        factors.append("this is a first transaction for the category")
-    if row["is_night"]:
-        factors.append("it occurred during the night")
-    elif row["is_evening"]:
-        factors.append("it occurred during an evening period")
     if not factors:
-        factors.append("its combined amount, timing, and historical behavior are unusual")
+        factors.append("the amount is unusually high compared with recent spending")
     return "Unusual transaction because " + " and ".join(factors) + "."
+
+
+def _high_spend_outliers(features: pd.DataFrame) -> pd.Series:
+    """Keep anomalies to debit/expense transactions with unusually high amounts."""
+    is_expense = features["transaction_type"].astype(str).str.strip().str.lower().isin(
+        {"debit", "expense"}
+    )
+    above_merchant = features["amount"] > 2 * features["merchant_median_hist"]
+    above_category = features["amount"] > 2 * features["category_median_hist"]
+    return is_expense & (above_merchant | above_category)
 
 
 def predict_anomalies(transactions: pd.DataFrame, artifact_dir: str | Path | None = None) -> pd.DataFrame:
@@ -213,13 +216,16 @@ def predict_anomalies(transactions: pd.DataFrame, artifact_dir: str | Path | Non
     if list(matrix.columns) != FEATURE_COLUMNS:
         raise ValueError("Feature columns are missing or in the wrong order")
     scores = -model.decision_function(scaler.transform(matrix))
+    high_spend_outliers = _high_spend_outliers(features)
     output = features[[
         "transaction_id", "transaction_datetime", "merchant", "description",
-        "amount", "category", "payment_method",
+        "amount", "category", "payment_method", "transaction_type",
     ]].copy()
     output["anomaly_score"] = scores
     output["anomaly_label"] = np.where(
-        scores >= float(threshold["threshold"]), "Unusual Transaction", "Normal Transaction"
+        (scores >= float(threshold["threshold"])) & high_spend_outliers,
+        "Unusual Transaction",
+        "Normal Transaction",
     )
     output["anomaly_explanation"] = ""
     flagged = output["anomaly_label"].eq("Unusual Transaction")

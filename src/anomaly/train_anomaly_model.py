@@ -16,7 +16,7 @@ from sklearn.preprocessing import StandardScaler
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from src.anomaly.pipeline import FEATURE_COLUMNS, _explain, generate_features
+from src.anomaly.pipeline import FEATURE_COLUMNS, _explain, _high_spend_outliers, generate_features
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_PATH = ROOT / "data" / "master" / "final_master_transaction.csv"
@@ -59,6 +59,9 @@ def main() -> None:
         validation_raw, fallback, train_history
     )
     test_features, _ = generate_features(test_raw, fallback, validation_history)
+    validation_candidates = _high_spend_outliers(validation_features)
+    if not validation_candidates.any():
+        raise ValueError("Validation data has no high-spend expense candidates to calibrate.")
     scaler = StandardScaler().fit(train_features[FEATURE_COLUMNS])
 
     configs = [
@@ -72,26 +75,33 @@ def main() -> None:
             scaler.transform(train_features[FEATURE_COLUMNS])
         )
         validation_scores = _score(model, scaler, validation_features)
-        candidates.append((float(np.quantile(validation_scores, 0.98) - np.median(validation_scores)), config, model))
+        candidate_scores = validation_scores[validation_candidates]
+        candidates.append((
+            float(np.quantile(candidate_scores, 0.98) - np.median(candidate_scores)),
+            config,
+            model,
+        ))
     _, selected_config, model = max(candidates, key=lambda item: item[0])
 
     validation_scores = _score(model, scaler, validation_features)
     test_scores = _score(model, scaler, test_features)
+    validation_candidate_scores = validation_scores[validation_candidates]
     percentiles = [0.95, 0.97, 0.98, 0.99, 0.995]
     threshold_rows = []
     for percentile in percentiles:
-        threshold = float(np.quantile(validation_scores, percentile))
-        flags = validation_scores >= threshold
+        threshold = float(np.quantile(validation_candidate_scores, percentile))
+        flags = validation_candidate_scores >= threshold
         threshold_rows.append({
             "percentile": percentile,
             "threshold": threshold,
             "anomaly_count": int(flags.sum()),
             "anomaly_rate": float(flags.mean()),
+            "candidate_count": int(validation_candidates.sum()),
         })
     selected_threshold_row = min(threshold_rows, key=lambda row: abs(row["anomaly_rate"] - 0.02))
     threshold = float(selected_threshold_row["threshold"])
-    validation_flags = validation_scores >= threshold
-    test_flags = test_scores >= threshold
+    validation_flags = (validation_scores >= threshold) & validation_candidates
+    test_flags = (test_scores >= threshold) & _high_spend_outliers(test_features)
 
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -108,18 +118,16 @@ def main() -> None:
     (ARTIFACT_DIR / "threshold.json").write_text(json.dumps({
         "threshold": threshold,
         "selected_percentile": selected_threshold_row["percentile"],
-        "selection_rule": "validation percentile closest to a 2% anomaly rate",
+        "selection_rule": "validation percentile closest to a 2% anomaly rate among high-spend expense candidates",
         "candidate_thresholds": threshold_rows,
     }, indent=2), encoding="utf-8")
     (ARTIFACT_DIR / "feature_list.json").write_text(json.dumps(FEATURE_COLUMNS, indent=2), encoding="utf-8")
     (ARTIFACT_DIR / "model_config.json").write_text(json.dumps({"random_state": 42, **selected_config}, indent=2), encoding="utf-8")
     (ARTIFACT_DIR / "explanation_rules.json").write_text(json.dumps({
         "rules": [
-            "amount > 2x historical merchant median",
-            "amount > 2x historical category median",
-            "first transaction for merchant or category",
-            "night or evening transaction",
-            "fallback: combined amount, timing, and historical behavior",
+            "Only debit/expense transactions can be flagged.",
+            "Amount must exceed 2x the historical merchant median or category median.",
+            "The Isolation Forest score must also exceed the validation-calibrated threshold.",
         ],
         "history_policy": "Rules use only history available before the evaluated transaction.",
     }, indent=2), encoding="utf-8")
@@ -143,7 +151,11 @@ def main() -> None:
         "features": FEATURE_COLUMNS,
         "leakage_check": "Each row is scored before its amount is added to merchant/category history; validation starts with train history and test starts with train plus validation history.",
         "model": {"random_state": 42, **selected_config},
-        "threshold": {"selected": threshold, "candidates": threshold_rows, "selection_rule": "validation-only percentile closest to 2%"},
+        "threshold": {
+            "selected": threshold,
+            "candidates": threshold_rows,
+            "selection_rule": "validation-only percentile closest to a 2% anomaly rate among high-spend expense candidates",
+        },
         "validation": _summary(validation_scores, validation_flags),
         "test": _summary(test_scores, test_flags),
         "accuracy_note": "No ground-truth anomaly labels exist; accuracy is not reported.",

@@ -96,7 +96,10 @@ def wellness_score(
         100.0 * sum(current_category_spend.get(category, Decimal(0)) <= limit for category, limit in budget_limit_map.items()) / len(budget_limit_map)
         if budget_limit_map else None
     )
-    essentials = {"Housing", "Groceries", "Healthcare", "Utilities", "Education", "Transportation"}
+    essentials = {
+        "Housing", "Groceries", "Healthcare", "Utilities", "Education", "Transportation",
+        "Bills", "Fuel", "Insurance", "Rent",
+    }
     essential_monthly = sum(
         (Decimal(row.amount) for row in transactions if row.transaction_type == "expense" and row.category in essentials),
         Decimal(0),

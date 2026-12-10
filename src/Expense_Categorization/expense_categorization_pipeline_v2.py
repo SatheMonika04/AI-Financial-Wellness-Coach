@@ -29,7 +29,7 @@ DEFAULT_OUTPUT_CSV = PROJECT_ROOT / "data" / "output" / "PhonePe_Statement_Aug20
 
 LOW_CONFIDENCE_THRESHOLD = 0.6
 
-_ACCOUNT_LABEL_PATTERN = re.compile(r"(paid by|credited to|debited from|xxxx)", re.IGNORECASE)
+_ACCOUNT_LABEL_PATTERN = re.compile(r"(?:paid by|credited to|debited from|xxxx)", re.IGNORECASE)
 
 
 @lru_cache(maxsize=4)
@@ -122,15 +122,15 @@ def _prepare_features(frame: pd.DataFrame) -> pd.DataFrame:
 
     if "payment_method" in columns:
         raw_payment_method = frame[columns["payment_method"]].fillna("Unknown").astype(str)
-        # Guard against columns like PhonePe's "Credit/debit instrument", whose
-        # values (e.g. "Paid by XXXXXXX4211") are masked-account labels rather
-        # than a payment mode the model was trained on. If most values look
-        # like that, infer the mode from the transaction text instead.
         looks_like_account_label = raw_payment_method.str.contains(_ACCOUNT_LABEL_PATTERN, regex=True, na=False)
-        if looks_like_account_label.mean() > 0.5:
-            features["payment_method"] = _infer_payment_method(features["transaction_text"])
-        else:
-            features["payment_method"] = raw_payment_method
+        is_unknown = raw_payment_method.str.strip().str.lower().isin(
+            {"", "unknown", "n/a", "na", "none", "null"}
+        )
+        needs_inference = looks_like_account_label | is_unknown
+        features["payment_method"] = raw_payment_method
+        features.loc[needs_inference, "payment_method"] = _infer_payment_method(
+            features["transaction_text"]
+        ).loc[needs_inference]
     else:
         features["payment_method"] = _infer_payment_method(features["transaction_text"])
 
