@@ -202,7 +202,7 @@ export function AnalyticsPage() {
         />
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6">
         <SectionCard title="Monthly spending trend" description="Expenses and income per month">
           <div className="h-72">
             <ResponsiveContainer>
